@@ -456,8 +456,8 @@
   {
     "Player": "xMantis",
     "ChallengeDemons": ["Hotline","peesquared"],
-    "Verified": [],
-    "Built": [
+    "Verified": ["Adam Mickiewicz"],
+    "Built": ["Adam Mickiewicz"
     ]
   }
 ]
