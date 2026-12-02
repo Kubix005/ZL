@@ -114,7 +114,7 @@
 
                     return `
                         <a class="level-catalog-card" href="${detailsUrl}">
-                            <span class="level-catalog-rank">${rank <= 150 ? `#${rank}` : "Poza TOP 150"}</span>
+                            <span class="level-catalog-rank">${rank <= 100 ? `#${rank}` : "Poza TOP 100"}</span>
                             <span class="level-catalog-info">
                                 <strong>${escapeHTML(name)}</strong>
                                 ${tags.length

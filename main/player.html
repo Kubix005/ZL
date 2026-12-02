@@ -28,7 +28,7 @@
         const LEVELS_URL = LIST_PAGE_CONTEXT.levelsUrl;
         const PLAYERS_FILE = PLAYERS_URL.split("/").pop();
         const PACKS_URL = "./lists/challenge/packs.json";
-        const MAX_RANKED_LEVELS = 150;
+        const MAX_RANKED_LEVELS = 100;
 
         function escapeHTML(value) {
             return String(value)
@@ -311,7 +311,7 @@
 
         function renderLevelRecommendations(recommendations) {
             const recommendationList = recommendations.hardestRank == null
-                ? `<p>Brak ukończeń z TOP 150, aby dobrać kolejny level.</p>`
+                ? `<p>Brak ukończeń z TOP 100, aby dobrać kolejny level.</p>`
                 : recommendations.levels.length
                     ? `
                         <p>
@@ -511,7 +511,7 @@
                     : "";
                 const hardestMarkup = hardestLevel
                     ? `<a class="level-player-link" href="${escapeHTML(getLevelUrl(hardestLevel.id))}">${escapeHTML(hardestLevel.name)} (#${hardestLevel.rank})</a>`
-                    : "Brak ukończonych leveli z TOP 150";
+                    : "Brak ukończonych leveli z TOP 100";
 
                 container.classList.toggle(
                     "player-page-challenge",
@@ -528,7 +528,7 @@
                             <dl class="level-details-list player-details-list">
                                 <div><dt>Miejsce</dt><dd>#${rank}</dd></div>
                                 <div><dt>Punkty</dt><dd>${playerScore.points} ZLP</dd></div>
-                                <div><dt>Ukończone</dt><dd>${playerScore.completed} ${LIST_PAGE_CONTEXT.isChallengeList ? "wyzwań z TOP 150" : "leveli z TOP 150"}</dd></div>
+                                <div><dt>Ukończone</dt><dd>${playerScore.completed} ${LIST_PAGE_CONTEXT.isChallengeList ? "wyzwań z TOP 100" : "leveli z TOP 100"}</dd></div>
                                 <div><dt>Najtrudniejszy</dt><dd>${hardestMarkup}</dd></div>
                                 ${LIST_PAGE_CONTEXT.isChallengeList
                                     ? `<div><dt>Bonus paczek</dt><dd>+${packBonus} ZLP</dd></div>`

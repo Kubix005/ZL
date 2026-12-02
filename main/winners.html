@@ -70,7 +70,7 @@
 
                 const levels = levelsData
                     .filter(level => !isLegacyLevel(level))
-                    .slice(0, 150);
+                    .slice(0, 100);
                 const victorsByLevel = new Map(
                     levels.map(level => [normalizeName(level.name), new Set()])
                 );
@@ -89,7 +89,7 @@
                     });
                 });
 
-                container.innerHTML = levels.slice(0, 150).map((level, index) => {
+                container.innerHTML = levels.slice(0, 100).map((level, index) => {
                     const rank = index + 1;
                     const victors = [...(victorsByLevel.get(normalizeName(level.name)) || [])];
                     const victorMarkup = victors.length

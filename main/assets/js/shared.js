@@ -50,7 +50,7 @@ function getPlayerPackStatuses(player, packs, levels) {
     const activeLevelCount = levels.filter(level => !isLegacyLevel(level)).length;
     const activeLevels = levels
         .filter(level => !isLegacyLevel(level))
-        .slice(0, 150);
+        .slice(0, 100);
     const levelsById = new Map(
         activeLevels
             .filter(level => level.id != null)
@@ -86,7 +86,7 @@ function getPlayerPackStatuses(player, packs, levels) {
         }
 
         const packMembers = hasBottomFiveSelection
-            ? activeLevels.slice(0, 150).slice(-5).map(level => ({
+            ? activeLevels.slice(0, 100).slice(-5).map(level => ({
                 name: level.name,
                 id: level.id
             }))

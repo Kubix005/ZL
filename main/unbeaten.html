@@ -33,7 +33,7 @@
         const COMPLETION_FIELD = LIST_PAGE_CONTEXT.completionField;
         const PLAYERS_FILE = PLAYERS_URL.split("/").pop();
         const THUMBNAIL_URL = "https://raw.githubusercontent.com/All-Rated-Extreme-Demon-List/Thumbnails/main/levels/cards";
-        const MAX_RANKED_LEVELS = 150;
+        const MAX_RANKED_LEVELS = 100;
 
         function escapeHTML(value) {
             return String(value)
@@ -158,7 +158,7 @@
 
                 if (!unbeatenLevels.length) {
                     container.innerHTML =
-                        '<p class="winners-message">Każdy level z TOP 150 ma zapisane zwycięstwo gracza.</p>';
+                        '<p class="winners-message">Każdy level z TOP 100 ma zapisane zwycięstwo gracza.</p>';
                     return;
                 }
 
@@ -166,7 +166,7 @@
                     const levelName = String(level.name ?? "Level bez nazwy");
                     const points = rank <= MAX_RANKED_LEVELS
                         ? `${getPoints(rank, activeLevels.length)} ZLP`
-                        : "Poza TOP 150";
+                        : "Poza TOP 100";
                     const addedAt = level.AddedAt ?? level.addedAt;
                     const verifiedMarkup = verifiers.length
                         ? `<p class="unbeaten-verifiers">Zweryfikował: ${verifiers.map(escapeHTML).join(", ")}</p>`

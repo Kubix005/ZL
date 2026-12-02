@@ -159,7 +159,7 @@ async function loadLevels() {
             );
         }
 
-        // Maksymalnie TOP 150
+        // Maksymalnie TOP 100
         legacyLevelNames = new Set(
             data
                 .filter(isLegacyLevel)
@@ -167,7 +167,7 @@ async function loadLevels() {
         );
         const activeLevels = data.filter(level => !isLegacyLevel(level));
         activeLevelCount = activeLevels.length;
-        levels = activeLevels.slice(0, 150);
+        levels = activeLevels.slice(0, 100);
 
         await loadAredlRanks();
 
@@ -472,7 +472,7 @@ function generateDemonCards() {
 
 
 // =====================================================
-// GENEROWANIE LEWEJ LISTY TOP 1-150
+// GENEROWANIE LEWEJ LISTY TOP 1-100
 // =====================================================
 
 function generateRanking() {
@@ -1188,7 +1188,7 @@ function setupUnbeatenButton() {
     );
     const unbeatenLevel = levels
         .filter(level => !isLegacyLevel(level))
-        .slice(0, 150)
+        .slice(0,100)
         .find(level =>
             ![level.name, level.id].some(identifier =>
                 winnerIdentifiers.has(String(identifier ?? "").trim().toLowerCase())
@@ -1199,7 +1199,7 @@ function setupUnbeatenButton() {
         button.style.backgroundImage = `linear-gradient(rgba(10, 35, 65, 0.42), rgba(10, 20, 40, 0.78)), url("${THUMBNAIL_URL}/${unbeatenLevel.id}.webp")`;
         button.title = `Brak zapisanych zwycięzców: ${unbeatenLevel.name}`;
     } else {
-        button.title = "Każdy level z TOP 150 ma zwycięzcę";
+        button.title = "Każdy level z TOP 100 ma zwycięzcę";
     }
 }
 

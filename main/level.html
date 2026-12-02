@@ -160,16 +160,16 @@
                                 src="${THUMBNAIL_URL}/${encodeURIComponent(String(level.id))}.webp"
                                 alt="${escapeHTML(levelName)}"
                             >
-                            ${rank <= 150 ? `<span class="level-details-rank">#${rank}</span>` : ""}
+                            ${rank <= 100 ? `<span class="level-details-rank">#${rank}</span>` : ""}
                         </div>
                         <div class="level-details-content">
                             <h1>${escapeHTML(levelName)}</h1>
                             <dl class="level-details-list">
                                 <div><dt>ID</dt><dd>${escapeHTML(level.id)}</dd></div>
-                                ${rank <= 150
+                                ${rank <= 100
                                     ? `<div><dt>Pozycja</dt><dd>#${rank}</dd></div>
                                        <div><dt>Punkty</dt><dd>${getPoints(rank, activeLevelCount)} ZLP</dd></div>`
-                                    : '<div><dt>Pozycja</dt><dd>Poza TOP 150</dd></div>'}
+                                    : '<div><dt>Pozycja</dt><dd>Poza TOP 100</dd></div>'}
                                 ${authors.length
                                     ? `<div><dt>${authors.length === 1 ? "Autor" : "Autorzy"}</dt><dd>${authors.map(escapeHTML).join(", ")}</dd></div>`
                                     : ""}

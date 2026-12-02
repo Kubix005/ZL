@@ -361,7 +361,7 @@ async function loadLeaderboard() {
         const firstIncludedDay = today - 6 * 24 * 60 * 60 * 1000;
         const newLevelIds = new Set(
             activeLevels
-                .slice(0, 150)
+                .slice(0, 100)
                 .filter(level => isNewLevel(level, firstIncludedDay, today))
                 .map(level => String(level.id))
         );
@@ -377,7 +377,7 @@ async function loadLeaderboard() {
                     : []
             ).map(value => String(value ?? "").trim().toLowerCase())
         );
-        const unbeatenLevel = activeLevels.slice(0, 150).find(level =>
+        const unbeatenLevel = activeLevels.slice(0, 100).find(level =>
             ![level.name, level.id].some(identifier =>
                 winnerIdentifiers.has(String(identifier ?? "").trim().toLowerCase())
             )
@@ -389,7 +389,7 @@ async function loadLeaderboard() {
                 unbeatenButton.style.backgroundImage = `linear-gradient(rgba(10, 35, 65, 0.42), rgba(10, 20, 40, 0.78)), url("${THUMBNAIL_URL}/${unbeatenLevel.id}.webp")`;
                 unbeatenButton.title = `Brak zapisanych zwycięzców: ${unbeatenLevel.name}`;
             } else {
-                unbeatenButton.title = "Każdy level z TOP 150 ma zwycięzcę";
+                unbeatenButton.title = "Każdy level z TOP 100 ma zwycięzcę";
             }
         }
 
@@ -420,7 +420,7 @@ async function loadLeaderboard() {
                         .toLowerCase();
 
 
-                if (index < 150) {
+                if (index < 100) {
                     demonMap[name] =
                         rank;
                     if (level.id !== undefined && level.id !== null) {

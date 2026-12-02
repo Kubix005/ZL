@@ -201,7 +201,7 @@
 
                 const allActiveLevels = allLevels.filter(level => !isLegacyLevel(level));
                 const activeLevelCount = allActiveLevels.length;
-                const levels = allActiveLevels.slice(0, 150);
+                const levels = allActiveLevels.slice(0, 100);
                 const demonPool = levels.map((level, index) => ({
                     id: String(level.id),
                     name: String(level.name).trim(),
