@@ -683,6 +683,53 @@ body::before {
     overflow-wrap: anywhere;
 }
 
+.added-date-button {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    color: #90caf9;
+    background: transparent;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.added-date-button:hover,
+.added-date-button:focus-visible {
+    color: #d7ecff;
+}
+
+.added-date-filter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    color: #dceeff;
+    background: #10243a;
+    border: 1px solid rgba(144, 202, 249, 0.28);
+    border-radius: 8px;
+    font: 13px/1.2 Arial, sans-serif;
+}
+
+.added-date-clear {
+    appearance: none;
+    border: 1px solid rgba(144, 202, 249, 0.45);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: #dceeff;
+    background: rgba(30, 136, 229, 0.35);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.added-date-clear:hover,
+.added-date-clear:focus-visible {
+    background: rgba(30, 136, 229, 0.65);
+}
+
 .zcl-difficulty {
     display: inline-flex;
     flex: 0 0 auto;
@@ -2785,6 +2832,50 @@ body.compare-body .catch-up-rank {
 .new-levels-description {
     margin-bottom: 30px;
     opacity: 0.6;
+    text-align: center;
+}
+
+.new-levels-date-form {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin: 0 auto 30px;
+    color: rgba(255, 255, 255, 0.8);
+    font: 14px/1.4 Arial, sans-serif;
+}
+
+.new-levels-date-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.new-levels-date-controls > label {
+    font-weight: bold;
+}
+
+.new-levels-date-controls input {
+    min-height: 44px;
+    padding: 8px 12px;
+    color: #fff;
+    background: #10243a;
+    border: 1px solid rgba(95, 175, 245, 0.45);
+    border-radius: 6px;
+    color-scheme: dark;
+}
+
+.new-levels-date-controls .leaderboard-button {
+    min-height: 44px;
+    width: auto;
+    padding: 0 16px;
+    cursor: pointer;
+}
+
+.new-levels-date-hint {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 12px;
     text-align: center;
 }
 

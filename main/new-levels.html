@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zwariowana Lista - Nowe Levele!</title>
-    <link rel="stylesheet" href="./assets/css/style.css?v=1.5.1">
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.5.3">
 </head>
 <body>
     <header id="hejder">
@@ -23,6 +23,18 @@
         <p id="new-levels-description" class="new-levels-description">
             Levele dodane do listy w ciągu ostatnich 7 dni.
         </p>
+        <form id="new-levels-date-form" class="new-levels-date-form">
+            <span>Podróż w czasie — wybierz zakres dat dodania:</span>
+            <div class="new-levels-date-controls">
+                <label for="new-levels-date-from">Od</label>
+                <input type="date" id="new-levels-date-from" name="from">
+                <label for="new-levels-date-to">Do</label>
+                <input type="date" id="new-levels-date-to" name="to">
+                <button type="submit" class="leaderboard-button">POKAŻ ZAKRES</button>
+                <button type="button" id="new-levels-recent" class="leaderboard-button">OSTATNIE 7 DNI</button>
+            </div>
+            <span class="new-levels-date-hint">Możesz podać obie daty albo tylko początek lub koniec zakresu.</span>
+        </form>
         <section id="new-levels-list" class="new-levels-list" aria-live="polite">
             <p class="new-levels-message">Ładowanie leveli...</p>
         </section>
@@ -31,6 +43,9 @@
     <script src="./assets/js/shared.js?v=1.5.1"></script>
     <script>
         const LEVELS_URL = LIST_PAGE_CONTEXT.levelsUrl;
+        let allActiveLevels = [];
+        let activeLevelCount = 0;
+        let earliestAddedDate = "";
 
         function escapeHTML(value) {
             return String(value)
@@ -70,6 +85,131 @@
             }).format(date);
         }
 
+        function getSelectedRange() {
+            const url = new URL(window.location.href);
+            const params = url.searchParams;
+            let from = params.get("from") || "";
+            let to = params.get("to") || "";
+            const legacyDate = params.get("date");
+
+            if (legacyDate && !parseAddedDate(legacyDate)) {
+                params.delete("date");
+                window.history.replaceState({}, "", url);
+            }
+
+            if (!from && !to && parseAddedDate(legacyDate)) {
+                from = legacyDate;
+                to = legacyDate;
+            }
+
+            if (
+                (from && !parseAddedDate(from)) ||
+                (to && !parseAddedDate(to)) ||
+                (from && to && from > to)
+            ) {
+                params.delete("date");
+                params.delete("from");
+                params.delete("to");
+                window.history.replaceState({}, "", url);
+                return { from: "", to: "" };
+            }
+
+            return { from, to };
+        }
+
+        function updateDateUrl(from, to) {
+            const url = new URL(window.location.href);
+
+            url.searchParams.delete("date");
+            if (from) {
+                url.searchParams.set("from", from);
+            } else {
+                url.searchParams.delete("from");
+            }
+            if (to) {
+                url.searchParams.set("to", to);
+            } else {
+                url.searchParams.delete("to");
+            }
+
+            window.history.pushState({}, "", url);
+            renderNewLevels();
+        }
+
+        function renderNewLevels() {
+            const container = document.getElementById("new-levels-list");
+            const { from, to } = getSelectedRange();
+            const now = new Date();
+            const today = Date.UTC(
+                now.getUTCFullYear(),
+                now.getUTCMonth(),
+                now.getUTCDate()
+            );
+            const firstIncludedDay = today - 6 * 24 * 60 * 60 * 1000;
+            const fromTimestamp = parseAddedDate(from)?.timestamp;
+            const toTimestamp = parseAddedDate(to)?.timestamp;
+            const levelsToCheck = from || to
+                ? allActiveLevels
+                : allActiveLevels.slice(0, 100);
+            const displayedLevels = levelsToCheck
+                .map((level, index) => {
+                    const addedAt = level.AddedAt ?? level.addedAt;
+
+                    return {
+                        level,
+                        rank: index + 1,
+                        addedAt,
+                        added: parseAddedDate(addedAt)
+                    };
+                })
+                .filter(entry => {
+                    if (!entry.added) {
+                        return false;
+                    }
+
+                    if (fromTimestamp !== undefined && entry.added.timestamp < fromTimestamp) {
+                        return false;
+                    }
+
+                    if (toTimestamp !== undefined && entry.added.timestamp > toTimestamp) {
+                        return false;
+                    }
+
+                    if (from || to) {
+                        return true;
+                    }
+
+                    return entry.added.timestamp >= firstIncludedDay && entry.added.timestamp <= today;
+                })
+                .sort((a, b) => a.rank - b.rank);
+
+            document.getElementById("new-levels-date-from").value = from;
+            document.getElementById("new-levels-date-to").value = to;
+            document.getElementById("new-levels-description").textContent = from || to
+                ? `${LIST_PAGE_CONTEXT.isChallengeList ? "Wyzwania" : "Levele"} dodane ${from && from === to
+                    ? formatAddedDate(parseAddedDate(from).date)
+                    : `${from ? `od ${formatAddedDate(parseAddedDate(from).date)}` : ""}${from && to ? " " : ""}${to ? `do ${formatAddedDate(parseAddedDate(to).date)}` : ""}`}.`
+                : `${LIST_PAGE_CONTEXT.isChallengeList ? "Wyzwania" : "Levele"} dodane do listy w ciągu ostatnich 7 dni.`;
+
+            if (!displayedLevels.length) {
+                container.innerHTML = from || to
+                    ? '<p class="new-levels-message">Brak leveli dodanych w wybranym zakresie.</p>'
+                    : '<p class="new-levels-message">Brak nowych leveli z ostatnich 7 dni.</p>';
+                return;
+            }
+
+            container.innerHTML = displayedLevels.map(({ level, rank, addedAt, added }) => `
+                <article class="new-level-card">
+                    <div class="new-level-content">
+                        <h2>${escapeHTML(level.name)}</h2>
+                        <p>ID: ${escapeHTML(level.id)}</p>
+                        <p>TOP ${rank} - ${getPoints(rank, activeLevelCount)} ZLP</p>
+                        <p>Dodano: <time datetime="${escapeHTML(addedAt)}">${formatAddedDate(added.date)}</time></p>
+                    </div>
+                </article>
+            `).join("");
+        }
+
         async function loadNewLevels() {
             const container = document.getElementById("new-levels-list");
 
@@ -86,61 +226,49 @@
                     throw new Error("levels.json must contain an array.");
                 }
 
-                const now = new Date();
-                const today = Date.UTC(
-                    now.getUTCFullYear(),
-                    now.getUTCMonth(),
-                    now.getUTCDate()
-                );
-                const firstIncludedDay = today - 6 * 24 * 60 * 60 * 1000;
-                const allActiveLevels = allLevels
-                    .filter(level => !isLegacyLevel(level));
-                const activeLevelCount = allActiveLevels.length;
-                const activeLevels = allActiveLevels.slice(0, 100);
-                const recentLevels = activeLevels
-                    .map((level, index) => {
-                        const addedAt = level.AddedAt ?? level.addedAt;
+                allActiveLevels = allLevels.filter(level => !isLegacyLevel(level));
+                activeLevelCount = allActiveLevels.length;
+                earliestAddedDate = allActiveLevels
+                    .map(level => level.AddedAt ?? level.addedAt)
+                    .filter(date => parseAddedDate(date))
+                    .sort()[0] ?? "";
 
-                        return {
-                            level,
-                            rank: index + 1,
-                            addedAt,
-                            added: parseAddedDate(addedAt)
-                        };
-                    })
-                    .filter(entry =>
-                        entry.added &&
-                        entry.added.timestamp >= firstIncludedDay &&
-                        entry.added.timestamp <= today
-                    )
-                    .sort((a, b) =>
-                        b.added.timestamp - a.added.timestamp || a.rank - b.rank
-                    );
-
-                document.getElementById("new-levels-description").textContent =
-                    LIST_PAGE_CONTEXT.isChallengeList
-                        ? "Wyzwania dodane do listy w ciągu ostatnich 7 dni."
-                        : "Levele dodane do listy w ciągu ostatnich 7 dni.";
                 document.title = LIST_PAGE_CONTEXT.isChallengeList
                     ? "Zwariowana Lista - Nowe Challenge!"
                     : "Zwariowana Lista - Nowe Levele!";
 
-                if (!recentLevels.length) {
-                    container.innerHTML =
-                        '<p class="new-levels-message">Brak nowych leveli z ostatnich 7 dni.</p>';
-                    return;
-                }
+                const dateFromInput = document.getElementById("new-levels-date-from");
+                const dateToInput = document.getElementById("new-levels-date-to");
+                const today = new Date().toISOString().slice(0, 10);
+                dateFromInput.min = earliestAddedDate;
+                dateToInput.min = earliestAddedDate;
+                dateFromInput.max = today;
+                dateToInput.max = today;
 
-                container.innerHTML = recentLevels.map(({ level, rank, addedAt, added }) => `
-                    <article class="new-level-card">
-                        <div class="new-level-content">
-                            <h2>${escapeHTML(level.name)}</h2>
-                            <p>ID: ${escapeHTML(level.id)}</p>
-                            <p>TOP ${rank} - ${getPoints(rank, activeLevelCount)} ZLP</p>
-                            <p>Dodano: <time datetime="${escapeHTML(addedAt)}">${formatAddedDate(added.date)}</time></p>
-                        </div>
-                    </article>
-                `).join("");
+                document.getElementById("new-levels-date-form").addEventListener("submit", event => {
+                    event.preventDefault();
+                    dateToInput.setCustomValidity(
+                        dateFromInput.value &&
+                        dateToInput.value &&
+                        dateFromInput.value > dateToInput.value
+                            ? "Data końcowa nie może być wcześniejsza niż początkowa."
+                            : ""
+                    );
+
+                    if (!event.currentTarget.reportValidity()) {
+                        return;
+                    }
+
+                    updateDateUrl(dateFromInput.value, dateToInput.value);
+                });
+                document.getElementById("new-levels-recent").addEventListener("click", () => {
+                    updateDateUrl("", "");
+                });
+                dateFromInput.addEventListener("input", () => dateToInput.setCustomValidity(""));
+                dateToInput.addEventListener("input", () => dateToInput.setCustomValidity(""));
+                window.addEventListener("popstate", renderNewLevels);
+
+                renderNewLevels();
             } catch (error) {
                 console.error("Could not load new levels:", error);
                 container.innerHTML =

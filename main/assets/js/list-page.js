@@ -124,6 +124,116 @@ function getLevelTags(level) {
         });
 }
 
+function parseAddedDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return null;
+    }
+
+    const [year, month, day] = value.split("-").map(Number);
+    const timestamp = Date.UTC(year, month - 1, day);
+    const date = new Date(timestamp);
+
+    if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+    ) {
+        return null;
+    }
+
+    return date;
+}
+
+function formatAddedDate(date) {
+    return new Intl.DateTimeFormat("pl-PL", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        timeZone: "UTC"
+    }).format(date);
+}
+
+function getAddedDate(level) {
+    return parseAddedDate(level.AddedAt ?? level.addedAt);
+}
+
+function getAddedDateParam() {
+    return new URL(window.location.href).searchParams.get("date");
+}
+
+function setAddedDateFilter(dateValue, updateHistory = true) {
+    const url = new URL(window.location.href);
+
+    if (dateValue) {
+        url.searchParams.set("date", dateValue);
+    } else {
+        url.searchParams.delete("date");
+    }
+
+    if (updateHistory) {
+        window.history.pushState({}, "", url);
+    }
+
+    applyAddedDateFilter();
+}
+
+function applyAddedDateFilter() {
+    const dateValue = getAddedDateParam();
+    const validDate = parseAddedDate(dateValue);
+    const container = document.getElementById("demons");
+    const rankingList = document.getElementById("ranking-list");
+
+    if (!validDate) {
+        if (dateValue) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("date");
+            window.history.replaceState({}, "", url);
+        }
+    }
+
+    const activeDate = validDate ? dateValue : null;
+
+    container?.querySelectorAll(".demon-card").forEach(card => {
+        card.hidden = Boolean(activeDate && card.dataset.addedAt !== activeDate);
+    });
+
+    rankingList?.querySelectorAll(".ranking-item").forEach(item => {
+        item.hidden = Boolean(activeDate && item.dataset.addedAt !== activeDate);
+    });
+
+    container?.querySelectorAll(".extended-list-heading").forEach(heading => {
+        heading.hidden = Boolean(activeDate);
+    });
+    rankingList?.querySelectorAll("h2").forEach(heading => {
+        heading.hidden = Boolean(activeDate);
+    });
+
+    let filterBanner = container?.querySelector(".added-date-filter");
+    if (activeDate) {
+        if (!filterBanner) {
+            filterBanner = document.createElement("div");
+            filterBanner.className = "added-date-filter";
+            container.prepend(filterBanner);
+        }
+
+        filterBanner.replaceChildren();
+
+        const label = document.createElement("span");
+        label.textContent = `Dodane ${formatAddedDate(validDate)}:`;
+
+        const clearButton = document.createElement("button");
+        clearButton.type = "button";
+        clearButton.className = "added-date-clear";
+        clearButton.textContent = "Pokaż całą listę";
+        clearButton.addEventListener("click", () => setAddedDateFilter(null));
+
+        filterBanner.append(label, clearButton);
+        filterBanner.hidden = false;
+    } else if (filterBanner) {
+        filterBanner.remove();
+    }
+}
+
 
 // =====================================================
 // ŁADOWANIE LEVELS.JSON
@@ -173,6 +283,7 @@ async function loadLevels() {
 
         generateDemonCards();
         generateRanking();
+        applyAddedDateFilter();
 
         console.log(
             `Załadowano ${levels.length} leveli.`
@@ -262,6 +373,7 @@ function generateDemonCards() {
 
         // ID levela
         card.dataset.demonId = String(level.id);
+        card.dataset.addedAt = level.AddedAt ?? level.addedAt ?? "";
         const levelTags = getLevelTags(level);
         card.dataset.tags = JSON.stringify(levelTags.map(tag => tag.toLowerCase()));
 
@@ -293,6 +405,19 @@ function generateDemonCards() {
         const levelDetails = document.createElement("span");
         levelDetails.className = "top-level-details";
         levelDetails.append(`ID: ${level.id}`);
+        const addedDate = getAddedDate(level);
+        if (addedDate) {
+            const addedAt = level.AddedAt ?? level.addedAt;
+            levelDetails.append(" · Dodano: ");
+            const dateButton = document.createElement("button");
+            dateButton.type = "button";
+            dateButton.className = "added-date-button";
+            dateButton.dataset.date = addedAt;
+            dateButton.textContent = formatAddedDate(addedDate);
+            dateButton.title = "Pokaż wszystkie levele dodane tego dnia";
+            dateButton.addEventListener("click", () => setAddedDateFilter(addedAt));
+            levelDetails.append(dateButton);
+        }
         if (isNewLevel(level)) {
             const newBadge = document.createElement("span");
             newBadge.className = "top-new-badge";
@@ -507,6 +632,7 @@ function generateRanking() {
 
         item.href =
             `#top${rank}`;
+        item.dataset.addedAt = level.AddedAt ?? level.addedAt ?? "";
 
 
         // =============================================
@@ -1222,3 +1348,5 @@ document.addEventListener(
 
     }
 );
+
+window.addEventListener("popstate", applyAddedDateFilter);
