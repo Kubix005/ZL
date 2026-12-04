@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zwariowana Lista - Nowe Levele!</title>
-    <link rel="stylesheet" href="./assets/css/style.css?v=1.5.3">
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.5.8">
 </head>
 <body>
     <header id="hejder">
@@ -199,8 +199,9 @@
             }
 
             container.innerHTML = displayedLevels.map(({ level, rank, addedAt, added }) => `
-                <article class="new-level-card">
+                <article class="new-level-card${level.Feature === "true" ? " feature-level" : ""}">
                     <div class="new-level-content">
+                        ${level.Feature === "true" ? '<span class="feature-badge">FEATURE</span>' : ""}
                         <h2>${escapeHTML(level.name)}</h2>
                         <p>ID: ${escapeHTML(level.id)}</p>
                         <p>TOP ${rank} - ${getPoints(rank, activeLevelCount)} ZLP</p>

@@ -367,6 +367,10 @@ function generateDemonCards() {
             document.createElement("div");
 
         card.className = "demon-card";
+        const isFeatureLevel = level.Feature === "true";
+        if (isFeatureLevel) {
+            card.classList.add("feature-level");
+        }
 
         // top1, top2, top3...
         card.id = `top${rank}`;
@@ -423,6 +427,12 @@ function generateDemonCards() {
             newBadge.className = "top-new-badge";
             newBadge.textContent = "NEW";
             levelDetails.append(newBadge);
+        }
+        if (isFeatureLevel) {
+            const featureBadge = document.createElement("span");
+            featureBadge.className = "feature-badge";
+            featureBadge.textContent = "FEATURE";
+            levelDetails.append(" ", featureBadge);
         }
         const authorNames = Array.isArray(level.Autor)
             ? level.Autor.filter(author => typeof author === "string" && author.trim())
