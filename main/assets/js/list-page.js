@@ -1073,6 +1073,9 @@ function setupSearch() {
 
             }
 
+            const isFeatureSearch =
+                query === "feature" || query === "feature:";
+
 
             let foundSomething = false;
 
@@ -1163,6 +1166,11 @@ function setupSearch() {
 
                     const matchingTags = JSON.parse(card.dataset.tags || "[]")
                         .filter(tag => tag.includes(query));
+                    const featureMatch =
+                        isFeatureSearch && card.classList.contains("feature-level");
+                    const resultTags = featureMatch
+                        ? [...new Set([...matchingTags, "FEATURE"])]
+                        : matchingTags;
 
                     const rank =
                         getDemonRank(card);
@@ -1181,6 +1189,8 @@ function setupSearch() {
                         nameLower.includes(query) ||
 
                         matchingTags.length > 0 ||
+
+                        featureMatch ||
 
                         rankLower.includes(query) ||
 
@@ -1214,8 +1224,8 @@ function setupSearch() {
                                 <span>
                                     ${escapeHTML(demonName)}
                                 </span>
-                                ${matchingTags.length
-                                    ? `<span class="search-result-tags">${matchingTags.map(escapeHTML).join(", ")}</span>`
+                                ${resultTags.length
+                                    ? `<span class="search-result-tags">${resultTags.map(escapeHTML).join(", ")}</span>`
                                     : ""}
 
                             </div>

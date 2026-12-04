@@ -162,7 +162,8 @@
         "name":"Wave Challenge 4",
         "id":"152209530",
         "AddedAt":"2026-11-11",
-        "tag":["Wave"]
+        "tag":["Wave"],
+        "Feature":"true"
     },
     {
         "name":"Kicek jest w ciazy",
@@ -284,7 +285,8 @@
         "name":"ElectroShock",
         "id":"152152729",
         "tag":["Overall"],
-        "AddedAt":"2026-11-10"
+        "AddedAt":"2026-11-10",
+        "Feature":"true"
     },
     {
         "name":"Zepsuta Kanapka",
