@@ -154,7 +154,7 @@
                         <div class="packs-menu-list" role="list">
                             ${packsWithCompleters.map((pack, index) => `
                                 <button
-                                    class="pack-menu-row"
+                                    class="pack-menu-row${pack.name.trim().toLowerCase() === "feature pack" ? " feature-pack" : ""}"
                                     type="button"
                                     role="listitem"
                                     data-pack-index="${index}"

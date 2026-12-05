@@ -1540,6 +1540,40 @@ body::before {
     outline-offset: 2px;
 }
 
+.pack-menu-row.feature-pack {
+    color: #382700;
+    background: linear-gradient(105deg, #ffe082, #f6d365 55%, #f9a825);
+    border: 2px solid #ffe082;
+    box-shadow:
+        inset 4px 0 0 #fff176,
+        0 0 18px rgba(255, 193, 7, 0.35),
+        0 5px 18px rgba(0, 0, 0, 0.28);
+}
+
+.pack-menu-row.feature-pack:hover,
+.pack-menu-row.feature-pack[aria-pressed="true"] {
+    color: #382700;
+    background: linear-gradient(105deg, #fff176, #ffe082 55%, #f6d365);
+    border-color: #fff176;
+    box-shadow:
+        inset 4px 0 0 #fff176,
+        0 0 24px rgba(255, 193, 7, 0.55),
+        0 8px 22px rgba(90, 62, 0, 0.45);
+}
+
+.pack-menu-row.feature-pack:focus-visible {
+    outline-color: #ffe878;
+}
+
+.pack-menu-row.feature-pack .pack-menu-position,
+.pack-menu-row.feature-pack .pack-menu-info small {
+    color: rgba(56, 39, 0, 0.72);
+}
+
+.pack-menu-row.feature-pack .pack-menu-points {
+    color: #754d00;
+}
+
 .pack-menu-position {
     color: rgba(255, 255, 255, 0.62);
     font-weight: bold;
