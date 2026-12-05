@@ -75,6 +75,7 @@
   {
     "name": "Feature Pack",
     "levels": [
+      {"name":"Kicek to Koks","id":"152735762"},
       { "name": "Fearless", "id": "151878861" },
       { "name": "Rysiek Ufo Trials", "id": "152373739"},
       {"name":"Glassed Ship","id":"153362732"},
