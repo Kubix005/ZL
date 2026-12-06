@@ -460,5 +460,12 @@
     "Verified": ["Adam Mickiewicz","WinterblisS"],
     "Built": ["Adam Mickiewicz","WinterblisS"
     ]
+  },
+  {
+    "Player": "ZNWJ",
+    "ChallengeDemons": ["Glassed Ship"],
+    "Verified": [],
+    "Built": [
+    ]
   }
 ]
