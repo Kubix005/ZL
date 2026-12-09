@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Konto Discord i powiązane profile graczy Zwariowanej Listy.">
+    <title>Konto — Zwariowana Lista</title>
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.1">
+</head>
+<body>
+    <header id="hejder">
+        <a href="./index.html" class="header-home">Zwariowana Lista</a>
+    </header>
+
+    <main class="account-page">
+        <h1>Moje konto</h1>
+        <p>Połącz konto Discord z istniejącym profilem gracza, aby przypisać mu dotychczasowe wyniki.</p>
+
+        <div id="account-status" class="account-message" role="status" aria-live="polite"></div>
+        <section id="account-links" class="account-panel" aria-labelledby="account-links-title">
+            <h2 id="account-links-title">Powiązane profile i wyniki</h2>
+            <div class="account-list"></div>
+        </section>
+        <section id="account-claims" class="account-panel" aria-labelledby="account-claims-title">
+            <h2 id="account-claims-title">Zgłoszenia powiązania profilu</h2>
+            <div class="account-list"></div>
+        </section>
+        <section id="account-suggestions" class="account-panel" aria-labelledby="account-suggestions-title">
+            <h2 id="account-suggestions-title">Czy to Ty?</h2>
+            <p>Wybierz swój profil. Wyniki zostaną przypisane po zatwierdzeniu zgłoszenia przez właściciela.</p>
+            <div class="account-list"></div>
+        </section>
+        <section id="owner-claims" class="account-panel" aria-labelledby="owner-claims-title" hidden>
+            <h2 id="owner-claims-title">Oczekujące zgłoszenia — właściciel</h2>
+            <div class="account-list"></div>
+        </section>
+    </main>
+
+    <script src="./assets/js/shared.js?v=1.6.1"></script>
+    <script src="./assets/js/account.js?v=1.0.0"></script>
+</body>
+</html>

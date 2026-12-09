@@ -219,6 +219,70 @@ body::before {
     opacity: 0.7;
 }
 
+.account-page {
+    width: min(900px, 92%);
+    margin: 0 auto 80px;
+}
+
+.account-page h1,
+.account-page h2 {
+    margin-bottom: 14px;
+    font-family: Pusab, Arial Black, sans-serif;
+}
+
+.account-panel {
+    margin: 18px 0;
+    padding: 20px;
+    border: 1px solid rgba(150, 205, 255, 0.3);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(20, 67, 112, 0.85), rgba(8, 24, 42, 0.92));
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.account-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.account-card {
+    padding: 14px;
+    border: 1px solid rgba(150, 205, 255, 0.25);
+    border-radius: 8px;
+    background: rgba(3, 14, 26, 0.45);
+}
+
+.account-card p + p {
+    margin-top: 6px;
+}
+
+.account-completions {
+    margin-top: 10px;
+}
+
+.account-completions ul {
+    display: grid;
+    gap: 5px;
+    margin: 10px 0 0 20px;
+}
+
+.account-action {
+    margin-top: 10px;
+}
+
+.account-card .account-action {
+    margin-right: 8px;
+}
+
+.account-message {
+    margin-top: 10px;
+    color: #cfe7ff;
+}
+
+.account-empty {
+    color: rgba(255, 255, 255, 0.75);
+}
+
 
 /* =================================
    GŁÓWNY UKŁAD

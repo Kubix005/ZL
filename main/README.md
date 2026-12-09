@@ -11,24 +11,48 @@ Role są przypisywane po niezmiennym Discord ID:
 - `list-admin` — administrator listy,
 - `owner` — właściciel.
 
-Właściciel ma pierwszeństwo przed administratorem. Do skonfigurowania ról użyj zmiennych Cloudflare Worker `DISCORD_OWNER_ID` oraz `DISCORD_ADMIN_IDS` (lista ID rozdzielonych przecinkami). Na tym etapie role są tylko wyświetlane po zalogowaniu; nie ma jeszcze panelu do ich nadawania ani edycji leaderboardu.
+Właściciel ma pierwszeństwo przed administratorem. Konto Discord nie jest automatycznie łączone z nazwą gracza tylko dlatego, że nazwy są podobne. Na stronie `account.html` gracz może zgłosić dokładny lub podobny nick. Właściciel dostaje powiadomienie na skonfigurowanym kanale Discord i zatwierdza lub odrzuca zgłoszenie na tej samej stronie. Po zatwierdzeniu istniejące ukończenia z pliku odpowiedniej listy są wyświetlane na koncie; pliki leaderboardu nie są przepisywane. Administrator listy nie zatwierdza zgłoszeń i na tym etapie nie może edytować leaderboardu.
+
+Nie ma predefiniowanych kont Kingryan0 ani ZNWJ — każdy użytkownik loguje się swoim Discordem, a powiązanie ze starym profilem gracza wymaga zgłoszenia i akceptacji właściciela.
+
+Do skonfigurowania ról użyj sekretów Cloudflare Worker `DISCORD_OWNER_ID` oraz opcjonalnie `DISCORD_ADMIN_IDS` (lista ID rozdzielonych przecinkami). Powiadomienia wymagają sekretu `DISCORD_CLAIM_WEBHOOK` z URL-em webhooka prywatnego kanału Discord; webhook oznacza właściciela przez `DISCORD_OWNER_ID`.
 
 ### Konfiguracja wdrożenia
 
-1. W Discord Developer Portal utwórz aplikację i w OAuth2 dodaj dokładny redirect URI: `https://zll.zwariowanalista.workers.dev/auth/discord/callback`.
-2. W katalogu głównym repozytorium ustaw sekrety Worker:
+1. Utwórz D1 bazę `zll-auth` poleceniem `npx wrangler d1 create zll-auth`. Dodaj otrzymany `database_id` do konfiguracji `d1_databases` w `wrangler.jsonc`, z bindingiem `DB` i `migrations_dir` ustawionym na `migrations`, a następnie zastosuj schemat:
+
+   ```sh
+   npx wrangler d1 migrations apply zll-auth --remote
+   ```
+
+   Wpis w `wrangler.jsonc` ma postać:
+
+   ```jsonc
+   "d1_databases": [
+     {
+       "binding": "DB",
+       "database_name": "zll-auth",
+       "database_id": "ID_Z_POLECENIA_CREATE",
+       "migrations_dir": "migrations"
+     }
+   ]
+   ```
+2. W Discord Developer Portal utwórz aplikację i w OAuth2 dodaj dokładny redirect URI: `https://zll.zwariowanalista.workers.dev/auth/discord/callback`.
+3. W katalogu głównym repozytorium ustaw sekrety Worker:
 
    ```sh
    npx wrangler secret put DISCORD_CLIENT_ID
    npx wrangler secret put DISCORD_CLIENT_SECRET
    npx wrangler secret put SESSION_SECRET
+   npx wrangler secret put DISCORD_OWNER_ID
+   npx wrangler secret put DISCORD_CLAIM_WEBHOOK
    ```
 
    `SESSION_SECRET` powinien być losowym ciągiem co najmniej 32 znaków. Nie umieszczaj sekretów w repozytorium.
-3. Ustaw `DISCORD_OWNER_ID` oraz opcjonalne `DISCORD_ADMIN_IDS` jako sekrety Worker poleceniami `npx wrangler secret put DISCORD_OWNER_ID` i `npx wrangler secret put DISCORD_ADMIN_IDS`. Do przydzielenia tych ról potrzebne są Discord ID, a nie nazwy użytkowników.
-4. Wdróż Worker z katalogu głównego repozytorium poleceniem `npx wrangler deploy`.
+4. Opcjonalnie ustaw `DISCORD_ADMIN_IDS` jako sekret poleceniem `npx wrangler secret put DISCORD_ADMIN_IDS`. Do konfiguracji ról potrzebne są Discord ID, a nie nazwy użytkowników.
+5. Wdróż Worker z katalogu głównego repozytorium poleceniem `npx wrangler deploy`.
 
-`DISCORD_REDIRECT_URI` i wskazanie folderu statycznej strony są w `wrangler.jsonc`. Dopóki sekrety Discorda nie zostaną skonfigurowane i Worker nie zostanie wdrożony, przycisk logowania nie zadziała.
+`DISCORD_REDIRECT_URI` i wskazanie folderu statycznej strony są w `wrangler.jsonc`. Logowanie wymaga sekretów OAuth Discorda; łączenie profili wymaga dodatkowo bindingu D1, zastosowanej migracji, ID właściciela i webhooka Discorda.
 
 ## Struktura list
 

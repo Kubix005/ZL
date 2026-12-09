@@ -3,6 +3,16 @@ const OAUTH_STATE_COOKIE = "__Host-zl_oauth_state";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 const OAUTH_STATE_MAX_AGE = 60 * 5;
 const encoder = new TextEncoder();
+const PLAYER_LISTS = {
+    zll: {
+        file: "/players.json",
+        completionFields: ["Demons"]
+    },
+    zcl: {
+        file: "/challenge-players.json",
+        completionFields: ["ChallengeDemons", "Verified"]
+    }
+};
 
 function jsonResponse(data, status = 200, headers = {}) {
     const responseHeaders = new Headers({
@@ -95,6 +105,9 @@ export async function createSessionToken(user, secret, now = Date.now()) {
     const payload = {
         id: user.id,
         username: user.username,
+        globalName: typeof user.global_name === "string"
+            ? user.global_name
+            : null,
         avatar: user.avatar ?? null,
         exp: Math.floor(now / 1000) + SESSION_MAX_AGE
     };
@@ -160,6 +173,9 @@ export async function readSessionToken(token, secret, now = Date.now()) {
     return {
         id: payload.id,
         username: payload.username,
+        globalName: typeof payload.globalName === "string"
+            ? payload.globalName
+            : null,
         avatar: typeof payload.avatar === "string" ? payload.avatar : null
     };
 }
@@ -366,14 +382,7 @@ async function finishDiscordLogin(request, env) {
 }
 
 async function getCurrentUser(request, env) {
-    if (!env.SESSION_SECRET) {
-        return jsonResponse({ error: "SESSION_SECRET is not configured." }, 503);
-    }
-
-    const token = cookieValue(request, SESSION_COOKIE);
-    const user = token
-        ? await readSessionToken(token, env.SESSION_SECRET)
-        : null;
+    const user = await getAuthenticatedUser(request, env);
 
     if (!user) {
         return jsonResponse({ authenticated: false });
@@ -384,10 +393,505 @@ async function getCurrentUser(request, env) {
         user: {
             id: user.id,
             username: user.username,
+            globalName: user.globalName,
             avatar: user.avatar,
             role: roleForDiscordId(user.id, env)
         }
     });
+}
+
+async function getAuthenticatedUser(request, env) {
+    if (!env.SESSION_SECRET) {
+        return null;
+    }
+
+    const token = cookieValue(request, SESSION_COOKIE);
+
+    return token
+        ? readSessionToken(token, env.SESSION_SECRET)
+        : null;
+}
+
+function databaseUnavailable() {
+    return jsonResponse({
+        error: "Account linking requires a configured Cloudflare D1 database."
+    }, 503);
+}
+
+function validDiscordWebhook(value) {
+    try {
+        const url = new URL(value);
+
+        return url.protocol === "https:" &&
+            ["discord.com", "discordapp.com"].includes(url.hostname) &&
+            url.pathname.startsWith("/api/webhooks/");
+    } catch {
+        return false;
+    }
+}
+
+function normalizedName(value) {
+    return String(value)
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+function editDistance(left, right) {
+    const leftCharacters = [...left];
+    const rightCharacters = [...right];
+    let previousRow = Array.from(
+        { length: rightCharacters.length + 1 },
+        (_, index) => index
+    );
+
+    for (let leftIndex = 0; leftIndex < leftCharacters.length; leftIndex += 1) {
+        const currentRow = [leftIndex + 1];
+
+        for (let rightIndex = 0; rightIndex < rightCharacters.length; rightIndex += 1) {
+            const substitutionCost =
+                leftCharacters[leftIndex] === rightCharacters[rightIndex] ? 0 : 1;
+
+            currentRow.push(Math.min(
+                currentRow[rightIndex] + 1,
+                previousRow[rightIndex + 1] + 1,
+                previousRow[rightIndex] + substitutionCost
+            ));
+        }
+
+        previousRow = currentRow;
+    }
+
+    return previousRow[rightCharacters.length];
+}
+
+export function findPlayerSuggestions(records, identifiers, linkedNames) {
+    const normalizedIdentifiers = [...new Set(
+        identifiers.map(normalizedName).filter(Boolean)
+    )];
+    const names = [...new Set(
+        records
+            .map(record => typeof record?.Player === "string" ? record.Player.trim() : "")
+            .filter(Boolean)
+    )];
+
+    return names
+        .filter(name => !linkedNames.has(normalizedName(name)))
+        .map(name => {
+            const normalizedPlayer = normalizedName(name);
+            const similarity = normalizedIdentifiers.reduce((highest, identifier) => {
+                if (identifier === normalizedPlayer) {
+                    return 1;
+                }
+
+                const longestLength = Math.max(identifier.length, normalizedPlayer.length);
+
+                if (longestLength < 4) {
+                    return highest;
+                }
+
+                return Math.max(
+                    highest,
+                    1 - editDistance(identifier, normalizedPlayer) / longestLength
+                );
+            }, 0);
+
+            return {
+                playerName: name,
+                matchType: similarity === 1 ? "exact" : "similar",
+                similarity
+            };
+        })
+        .filter(candidate =>
+            candidate.matchType === "exact" || candidate.similarity >= 0.65
+        )
+        .sort((left, right) =>
+            right.similarity - left.similarity ||
+            left.playerName.localeCompare(right.playerName)
+        )
+        .slice(0, 5);
+}
+
+async function readPlayerRecords(request, env, listKey) {
+    const list = PLAYER_LISTS[listKey];
+
+    if (!list) {
+        return null;
+    }
+
+    const response = await env.ASSETS.fetch(new Request(
+        new URL(list.file, request.url)
+    ));
+
+    if (!response.ok) {
+        throw new Error(`Could not load player data for ${listKey}.`);
+    }
+
+    const records = await response.json();
+
+    if (
+        !Array.isArray(records) ||
+        records.some(record =>
+            !record ||
+            typeof record !== "object" ||
+            typeof record.Player !== "string"
+        )
+    ) {
+        throw new Error(`Player data for ${listKey} has an invalid format.`);
+    }
+
+    return records;
+}
+
+function getCompletions(record, listKey) {
+    const fields = PLAYER_LISTS[listKey].completionFields;
+    const seen = new Set();
+
+    return fields
+        .flatMap(field => Array.isArray(record[field]) ? record[field] : [])
+        .filter(completion => {
+            if (typeof completion !== "string") {
+                return false;
+            }
+
+            const key = completion.trim().toLowerCase();
+
+            if (!key || seen.has(key)) {
+                return false;
+            }
+
+            seen.add(key);
+            return true;
+        });
+}
+
+async function getAccountInfo(request, env) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    const [linkedResult, claimsResult, allLinksResult] = await env.DB.batch([
+        env.DB.prepare(
+            "SELECT list_key, player_name, linked_at FROM player_links WHERE discord_id = ?"
+        ).bind(user.id),
+        env.DB.prepare(
+            `SELECT id, list_key, player_name, status, notification_status, created_at
+             FROM player_claims WHERE discord_id = ? ORDER BY created_at DESC`
+        ).bind(user.id),
+        env.DB.prepare(
+            "SELECT list_key, player_name FROM player_links"
+        )
+    ]);
+    const linkedRows = linkedResult.results ?? [];
+    const claims = claimsResult.results ?? [];
+    const allLinks = allLinksResult.results ?? [];
+    const suggestions = {};
+    const linkedRecords = [];
+    const identifiers = [user.username, user.globalName].filter(Boolean);
+
+    for (const listKey of Object.keys(PLAYER_LISTS)) {
+        const records = await readPlayerRecords(request, env, listKey);
+        const linkedForList = linkedRows.filter(row => row.list_key === listKey);
+        const linkedNames = new Set(
+            allLinks
+                .filter(row => row.list_key === listKey)
+                .map(row => normalizedName(row.player_name))
+        );
+
+        suggestions[listKey] = linkedForList.length > 0
+            ? []
+            : findPlayerSuggestions(records, identifiers, linkedNames);
+
+        for (const link of linkedForList) {
+            const record = records.find(
+                candidate => candidate.Player === link.player_name
+            );
+            linkedRecords.push({
+                list: listKey,
+                playerName: link.player_name,
+                linkedAt: link.linked_at,
+                recordAvailable: Boolean(record),
+                completions: record ? getCompletions(record, listKey) : []
+            });
+        }
+    }
+
+    return jsonResponse({
+        authenticated: true,
+        user: {
+            id: user.id,
+            username: user.username,
+            globalName: user.globalName,
+            role: roleForDiscordId(user.id, env)
+        },
+        links: linkedRecords,
+        claims,
+        suggestions
+    });
+}
+
+async function getPlayerClaim(request, env) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    if (
+        !validDiscordWebhook(env.DISCORD_CLAIM_WEBHOOK) ||
+        !/^\d{17,20}$/.test(env.DISCORD_OWNER_ID?.trim() ?? "")
+    ) {
+        return jsonResponse({
+            error: "A valid owner Discord ID and Discord webhook URL must be configured."
+        }, 503);
+    }
+
+    let input;
+
+    try {
+        input = await request.json();
+    } catch {
+        return jsonResponse({ error: "Request body must be valid JSON." }, 400);
+    }
+
+    const listKey = input?.list;
+    const playerName = typeof input?.playerName === "string"
+        ? input.playerName.trim()
+        : "";
+
+    if (
+        !Object.hasOwn(PLAYER_LISTS, listKey) ||
+        !playerName ||
+        playerName.length > 100
+    ) {
+        return jsonResponse({ error: "Invalid list or player name." }, 400);
+    }
+
+    const records = await readPlayerRecords(request, env, listKey);
+    const record = records.find(candidate => candidate.Player === playerName);
+
+    if (!record) {
+        return jsonResponse({ error: "That player is not on the selected list." }, 404);
+    }
+
+    const identifiers = [user.username, user.globalName].filter(Boolean);
+    const suggestions = findPlayerSuggestions(records, identifiers, new Set());
+
+    if (!suggestions.some(candidate => candidate.playerName === playerName)) {
+        return jsonResponse({
+            error: "The selected player name does not match your Discord profile closely enough."
+        }, 400);
+    }
+
+    const linked = await env.DB.prepare(
+        "SELECT discord_id FROM player_links WHERE list_key = ? AND player_name = ?"
+    ).bind(listKey, playerName).first();
+
+    if (linked) {
+        return jsonResponse({ error: "That player is already linked to an account." }, 409);
+    }
+
+    const existingClaim = await env.DB.prepare(
+        `SELECT id, player_name, status, notification_status
+         FROM player_claims WHERE discord_id = ? AND list_key = ? AND status = 'pending'`
+    ).bind(user.id, listKey).first();
+
+    if (existingClaim && existingClaim.player_name !== playerName) {
+        return jsonResponse({
+            error: "You already have a pending claim for this list."
+        }, 409);
+    }
+
+    const claimId = existingClaim?.id ?? crypto.randomUUID();
+
+    if (!existingClaim) {
+        await env.DB.prepare(
+            `INSERT OR IGNORE INTO player_claims
+                (id, discord_id, discord_username, list_key, player_name, status,
+                 notification_status, created_at)
+             VALUES (?, ?, ?, ?, ?, 'pending', 'pending', ?)`
+        ).bind(
+            claimId,
+            user.id,
+            user.username,
+            listKey,
+            playerName,
+            Date.now()
+        ).run();
+    }
+
+    const pendingClaim = await env.DB.prepare(
+        `SELECT id, player_name, status, notification_status
+         FROM player_claims WHERE discord_id = ? AND list_key = ? AND status = 'pending'`
+    ).bind(user.id, listKey).first();
+
+    if (!pendingClaim || pendingClaim.player_name !== playerName) {
+        return jsonResponse({
+            error: "Another player claim is already pending for this list."
+        }, 409);
+    }
+
+    if (pendingClaim.notification_status !== "sent") {
+        const webhookUrl = env.DISCORD_CLAIM_WEBHOOK;
+        const ownerId = env.DISCORD_OWNER_ID.trim();
+        const mentionUsers = /^\d+$/.test(ownerId) ? [ownerId] : [];
+        const message = {
+            content: `<@${ownerId}> Nowe zgłoszenie połączenia profilu: ${user.username} (${user.id}) zgłasza "${playerName}" na liście ${listKey.toUpperCase()}. Sprawdź je tutaj: ${new URL("/account.html", request.url)}`,
+            allowed_mentions: { parse: [], users: mentionUsers }
+        };
+        let webhookResponse;
+
+        try {
+            webhookResponse = await fetch(webhookUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(message)
+            });
+        } catch (error) {
+            await env.DB.prepare(
+                "UPDATE player_claims SET notification_status = 'failed' WHERE id = ?"
+            ).bind(pendingClaim.id).run();
+            console.error("Could not notify the owner about a player claim.", error);
+            return jsonResponse({
+                error: "Claim saved, but Discord notification failed. Please retry."
+            }, 502);
+        }
+
+        if (!webhookResponse.ok) {
+            await env.DB.prepare(
+                "UPDATE player_claims SET notification_status = 'failed' WHERE id = ?"
+            ).bind(pendingClaim.id).run();
+            return jsonResponse({
+                error: "Claim saved, but Discord notification failed. Please retry."
+            }, 502);
+        }
+
+        await env.DB.prepare(
+            "UPDATE player_claims SET notification_status = 'sent' WHERE id = ?"
+        ).bind(pendingClaim.id).run();
+    }
+
+    return jsonResponse({
+        claimId: pendingClaim.id,
+        status: "pending",
+        playerName,
+        list: listKey
+    }, 202);
+}
+
+async function getPendingPlayerClaims(request, env) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (roleForDiscordId(user.id, env) !== "owner") {
+        return jsonResponse({ error: "Owner access is required." }, 403);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    const result = await env.DB.prepare(
+        `SELECT id, discord_id, discord_username, list_key, player_name,
+                notification_status, created_at
+         FROM player_claims WHERE status = 'pending' ORDER BY created_at ASC`
+    ).all();
+
+    return jsonResponse({ claims: result.results ?? [] });
+}
+
+async function reviewPlayerClaim(request, env, claimId, decision) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (roleForDiscordId(user.id, env) !== "owner") {
+        return jsonResponse({ error: "Owner access is required." }, 403);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    if (!/^[\da-f-]{36}$/i.test(claimId)) {
+        return jsonResponse({ error: "Invalid claim ID." }, 400);
+    }
+
+    const claim = await env.DB.prepare(
+        "SELECT id, discord_id, list_key, player_name, status FROM player_claims WHERE id = ?"
+    ).bind(claimId).first();
+
+    if (!claim) {
+        return jsonResponse({ error: "Player claim not found." }, 404);
+    }
+
+    if (claim.status !== "pending") {
+        return jsonResponse({ error: "Player claim has already been reviewed." }, 409);
+    }
+
+    if (decision === "approve") {
+        const records = await readPlayerRecords(request, env, claim.list_key);
+
+        if (!records.some(record => record.Player === claim.player_name)) {
+            return jsonResponse({
+                error: "The claimed player is no longer present in the list data."
+            }, 409);
+        }
+
+        const now = Date.now();
+
+        await env.DB.batch([
+            env.DB.prepare(
+                `INSERT OR IGNORE INTO player_links
+                    (list_key, player_name, discord_id, linked_at, linked_by)
+                 SELECT list_key, player_name, discord_id, ?, ?
+                 FROM player_claims WHERE id = ? AND status = 'pending'`
+            ).bind(now, user.id, claimId),
+            env.DB.prepare(
+                `UPDATE player_claims SET status = 'approved', reviewed_at = ?,
+                    reviewed_by = ?
+                 WHERE id = ? AND status = 'pending'
+                   AND EXISTS (
+                       SELECT 1 FROM player_links
+                       WHERE list_key = player_claims.list_key
+                         AND player_name = player_claims.player_name
+                         AND discord_id = player_claims.discord_id
+                   )`
+            ).bind(now, user.id, claimId)
+        ]);
+    } else {
+        await env.DB.prepare(
+            `UPDATE player_claims SET status = 'rejected', reviewed_at = ?,
+                reviewed_by = ? WHERE id = ? AND status = 'pending'`
+        ).bind(Date.now(), user.id, claimId).run();
+    }
+
+    const reviewedClaim = await env.DB.prepare(
+        "SELECT status FROM player_claims WHERE id = ?"
+    ).bind(claimId).first();
+
+    if (reviewedClaim.status === "pending") {
+        return jsonResponse({
+            error: "Could not link that player. The player name or Discord account may already be linked."
+        }, 409);
+    }
+
+    return jsonResponse({ claimId, status: reviewedClaim.status });
 }
 
 function logout(request) {
@@ -426,6 +930,34 @@ export default {
             return request.method === "GET"
                 ? getCurrentUser(request, env)
                 : textResponse("Method not allowed.", 405, { Allow: "GET" });
+        }
+
+        if (url.pathname === "/api/account") {
+            return request.method === "GET"
+                ? getAccountInfo(request, env)
+                : textResponse("Method not allowed.", 405, { Allow: "GET" });
+        }
+
+        if (url.pathname === "/api/player-claims") {
+            return request.method === "POST"
+                ? getPlayerClaim(request, env)
+                : textResponse("Method not allowed.", 405, { Allow: "POST" });
+        }
+
+        if (url.pathname === "/api/owner/claims") {
+            return request.method === "GET"
+                ? getPendingPlayerClaims(request, env)
+                : textResponse("Method not allowed.", 405, { Allow: "GET" });
+        }
+
+        const reviewMatch = url.pathname.match(
+            /^\/api\/owner\/claims\/([^/]+)\/(approve|reject)$/
+        );
+
+        if (reviewMatch) {
+            return request.method === "POST"
+                ? reviewPlayerClaim(request, env, reviewMatch[1], reviewMatch[2])
+                : textResponse("Method not allowed.", 405, { Allow: "POST" });
         }
 
         if (url.pathname.startsWith("/auth/") || url.pathname.startsWith("/api/")) {
