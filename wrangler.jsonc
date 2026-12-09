@@ -1,0 +1,16 @@
+{
+    "name": "zll",
+    "main": "worker.mjs",
+    "compatibility_date": "2026-12-09",
+    "assets": {
+        "directory": "./main",
+        "binding": "ASSETS",
+        "run_worker_first": [
+            "/auth/*",
+            "/api/*"
+        ]
+    },
+    "vars": {
+        "DISCORD_REDIRECT_URI": "https://zll.zwariowanalista.workers.dev/auth/discord/callback"
+    }
+}

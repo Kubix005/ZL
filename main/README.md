@@ -1,6 +1,35 @@
 # Zwariowana Lista
 Zwariowana Lista
 
+## Logowanie przez Discord
+
+Autoryzację obsługuje Cloudflare Worker z pliku `worker.mjs`; statyczne pliki nadal są serwowane z katalogu `main`. Worker używa OAuth2 Discorda ze scope `identify` i nie zapisuje tokenu Discorda w przeglądarce. Sesja jest podpisanym cookie HttpOnly, Secure i SameSite=Lax ważnym przez 7 dni.
+
+Role są przypisywane po niezmiennym Discord ID:
+
+- `user` — zwykły użytkownik,
+- `list-admin` — administrator listy,
+- `owner` — właściciel.
+
+Właściciel ma pierwszeństwo przed administratorem. Do skonfigurowania ról użyj zmiennych Cloudflare Worker `DISCORD_OWNER_ID` oraz `DISCORD_ADMIN_IDS` (lista ID rozdzielonych przecinkami). Na tym etapie role są tylko wyświetlane po zalogowaniu; nie ma jeszcze panelu do ich nadawania ani edycji leaderboardu.
+
+### Konfiguracja wdrożenia
+
+1. W Discord Developer Portal utwórz aplikację i w OAuth2 dodaj dokładny redirect URI: `https://zll.zwariowanalista.workers.dev/auth/discord/callback`.
+2. W katalogu głównym repozytorium ustaw sekrety Worker:
+
+   ```sh
+   npx wrangler secret put DISCORD_CLIENT_ID
+   npx wrangler secret put DISCORD_CLIENT_SECRET
+   npx wrangler secret put SESSION_SECRET
+   ```
+
+   `SESSION_SECRET` powinien być losowym ciągiem co najmniej 32 znaków. Nie umieszczaj sekretów w repozytorium.
+3. Ustaw `DISCORD_OWNER_ID` oraz opcjonalne `DISCORD_ADMIN_IDS` jako sekrety Worker poleceniami `npx wrangler secret put DISCORD_OWNER_ID` i `npx wrangler secret put DISCORD_ADMIN_IDS`. Do przydzielenia tych ról potrzebne są Discord ID, a nie nazwy użytkowników.
+4. Wdróż Worker z katalogu głównego repozytorium poleceniem `npx wrangler deploy`.
+
+`DISCORD_REDIRECT_URI` i wskazanie folderu statycznej strony są w `wrangler.jsonc`. Dopóki sekrety Discorda nie zostaną skonfigurowane i Worker nie zostanie wdrożony, przycisk logowania nie zadziała.
+
 ## Struktura list
 
 Strona główna `index.html` prowadzi do dwóch niezależnych list:

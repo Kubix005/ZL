@@ -297,3 +297,76 @@ function combineProgressValues(progressValues) {
             .join(" + ")
     };
 }
+
+async function initializeDiscordAuth() {
+    const header = document.querySelector("#hejder");
+
+    if (!header) {
+        return;
+    }
+
+    const controls = document.createElement("div");
+    controls.className = "site-auth";
+    controls.setAttribute("aria-live", "polite");
+    header.append(controls);
+
+    try {
+        const response = await fetch("/api/me", { cache: "no-store" });
+
+        if (!response.ok) {
+            throw new Error(`Request failed with status ${response.status}.`);
+        }
+
+        const data = await response.json();
+
+        if (!data.authenticated) {
+            const loginLink = document.createElement("a");
+            loginLink.className = "site-auth-button";
+            loginLink.href = "/auth/discord";
+            loginLink.textContent = "Zaloguj przez Discord";
+            controls.append(loginLink);
+            return;
+        }
+
+        const roleNames = {
+            user: "Użytkownik",
+            "list-admin": "Administrator listy",
+            owner: "Właściciel"
+        };
+        const identity = document.createElement("span");
+        identity.className = "site-auth-identity";
+        identity.textContent =
+            `${data.user.username} · ${roleNames[data.user.role] ?? "Użytkownik"}`;
+
+        const logoutButton = document.createElement("button");
+        logoutButton.className = "site-auth-button";
+        logoutButton.type = "button";
+        logoutButton.textContent = "Wyloguj";
+        logoutButton.addEventListener("click", async () => {
+            logoutButton.disabled = true;
+
+            try {
+                const logoutResponse = await fetch("/auth/logout", {
+                    method: "POST"
+                });
+
+                if (!logoutResponse.ok) {
+                    throw new Error(`Request failed with status ${logoutResponse.status}.`);
+                }
+
+                window.location.reload();
+            } catch (error) {
+                logoutButton.disabled = false;
+                logoutButton.textContent = "Błąd wylogowania";
+                console.error("Could not log out from Discord.", error);
+            }
+        });
+
+        controls.append(identity, logoutButton);
+    } catch (error) {
+        controls.textContent = "Logowanie niedostępne";
+        console.error("Could not load the Discord login status.", error);
+    }
+}
+
+initializeDiscordAuth();

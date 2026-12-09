@@ -173,6 +173,52 @@ body::before {
     border-radius: 3px;
 }
 
+.site-auth {
+    position: absolute;
+    top: 50%;
+    right: 18px;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    font: 14px Arial, sans-serif;
+}
+
+.site-auth-identity {
+    color: rgba(255, 255, 255, 0.9);
+    text-align: right;
+}
+
+.site-auth-button {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    border: 1px solid rgba(190, 220, 255, 0.55);
+    border-radius: 8px;
+    background: rgba(7, 24, 43, 0.72);
+    color: white;
+    font: 700 13px Arial, sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.site-auth-button:hover {
+    background: rgba(45, 108, 168, 0.9);
+}
+
+.site-auth-button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+
+.site-auth-button:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
 
 /* =================================
    GŁÓWNY UKŁAD
@@ -920,17 +966,27 @@ body::before {
 
         width: 94%;
 
-        min-height: 70px;
+        min-height: 100px;
 
         font-size: 22px;
 
         gap: 15px;
+
+        flex-direction: column;
 
     }
 
     .header-home {
 
         font-size: clamp(15px, 4.2vw, 20px);
+
+    }
+
+    .site-auth {
+
+        position: static;
+
+        transform: none;
 
     }
 
