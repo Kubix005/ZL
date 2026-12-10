@@ -12,13 +12,71 @@
         <a href="index.html" class="header-home">Zwariowana Lista</a>
     </header>
 
-    <nav class="page-links" aria-label="Powiązane strony">
+    <nav id="clan-page-links" class="page-links" aria-label="Powiązane strony">
         <a href="#clan-panel" class="leaderboard-button">KLANY</a>
         <a href="#clan-rankings" class="leaderboard-button">RANKING KLANÓW</a>
     </nav>
 
     <main class="leaderboard-page clan-leaderboard-page">
-        <h1 class="leaderboard-title">KLANY</h1>
+        <h1 id="clans-page-title" class="leaderboard-title">KLANY</h1>
+        <section id="clan-profile" class="clan-profile" aria-labelledby="clan-profile-name" hidden>
+            <a id="clan-profile-back" class="leaderboard-button clan-profile-back" href="./clans.html">
+                Powrót do klanów
+            </a>
+            <div class="clan-profile-layout">
+                <aside class="clan-profile-sidebar">
+                    <h1 id="clan-profile-name"></h1>
+                    <p id="clan-profile-subtitle" class="clan-profile-subtitle"></p>
+                    <p class="clan-profile-level-points">
+                        PUNKTY LEVELI
+                        <strong id="clan-profile-level-points"></strong>
+                    </p>
+                    <section class="clan-profile-rankings" aria-labelledby="clan-profile-rankings-title">
+                        <h3 id="clan-profile-rankings-title">RANKINGI KLANÓW</h3>
+                        <p><span>Ranking punktów</span><strong id="clan-profile-points-rank"></strong></p>
+                        <p><span>Ranking ekstremów</span><strong id="clan-profile-extremes-rank"></strong></p>
+                        <p><span>Najtrudniejszy level</span><strong id="clan-profile-hardest-rank"></strong></p>
+                    </section>
+                    <h3 id="clan-profile-members-title"></h3>
+                    <ul id="clan-profile-members" class="clan-profile-members"></ul>
+                    <a id="clan-profile-member-leaderboard" class="leaderboard-button" href="./leaderboard.html">
+                        Ranking graczy
+                    </a>
+                </aside>
+                <section class="clan-profile-levels-panel" aria-label="Levele klanu">
+                    <nav class="clan-profile-list-switch" aria-label="Lista klanu">
+                        <a id="clan-profile-zll" class="clan-profile-list-link" href="./clans.html">ZLL</a>
+                        <a id="clan-profile-zcl" class="clan-profile-list-link" href="./clans.html?list=zcl">ZCL</a>
+                    </nav>
+                    <div class="clan-profile-tabs" role="tablist" aria-label="Levele klanu">
+                        <button
+                            id="clan-profile-completed-tab"
+                            class="clan-profile-tab"
+                            type="button"
+                            role="tab"
+                            aria-selected="true"
+                            aria-controls="clan-profile-levels"
+                            data-profile-levels="completed"
+                        >UKOŃCZONE (0)</button>
+                        <button
+                            id="clan-profile-created-tab"
+                            class="clan-profile-tab"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="clan-profile-levels"
+                            data-profile-levels="created"
+                        >STWORZONE (0)</button>
+                    </div>
+                    <div id="clan-profile-levels" role="tabpanel" aria-labelledby="clan-profile-completed-tab">
+                        <p id="clan-profile-status" class="account-message" role="status" aria-live="polite">
+                            Wczytywanie danych klanu…
+                        </p>
+                        <ol id="clan-profile-level-list" class="clan-profile-level-list"></ol>
+                    </div>
+                </section>
+            </div>
+        </section>
         <section id="clan-panel" class="account-panel clan-panel" aria-labelledby="clan-title">
             <h2 id="clan-title">Lista klanów</h2>
             <p id="clan-status" class="account-message" role="status" aria-live="polite">

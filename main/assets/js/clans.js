@@ -1,4 +1,6 @@
-const clanPanel = document.querySelector("#clan-panel");
+const clanPanel = new URLSearchParams(window.location.search).has("clan")
+    ? null
+    : document.querySelector("#clan-panel");
 
 if (clanPanel) {
     const clanStatus = clanPanel.querySelector("#clan-status");
