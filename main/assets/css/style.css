@@ -2354,6 +2354,16 @@ body::before {
     margin-bottom: 8px;
 }
 
+.clan-rankings {
+    margin-top: 30px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(150, 205, 255, 0.22);
+}
+
+.clan-rankings > .leaderboard-title {
+    margin-top: 0;
+}
+
 .clan-leaderboard-member-list {
     display: grid;
     gap: 8px;

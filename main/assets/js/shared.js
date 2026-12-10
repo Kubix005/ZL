@@ -395,7 +395,7 @@ function initializeSiteNavigation() {
         { label: "Zwariowany Level List (ZLL)", path: "/lists/zll/index.html" },
         { label: "Zwariowany Challenge List (ZCL)", path: "/lists/challenge/index.html" },
         { label: "Ranking graczy", path: "/leaderboard.html", listSpecific: true },
-        { label: "Ranking klanów", path: "/clans.html", listSpecific: true },
+        { label: "Klany", path: "/clans.html", listSpecific: true },
         { label: "Lista leveli", path: "/levels.html", listSpecific: true },
         { label: "Ostatnio wbite", path: "/recently.html", listSpecific: true },
         { label: "Levele bez zwycięzców", path: "/unbeaten.html", listSpecific: true },

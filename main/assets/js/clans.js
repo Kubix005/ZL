@@ -11,6 +11,7 @@ if (clanPanel) {
     const clanComparisonData = new Map();
     let comparisonClans = [];
     let comparisonRenderId = 0;
+    clanCompareList.value = LIST_PAGE_CONTEXT.isChallengeList ? "zcl" : "zll";
 
     function createClanElement(tagName, text, className = "") {
         const element = document.createElement(tagName);

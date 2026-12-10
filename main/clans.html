@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Ranking klanów Zwariowanej Listy według sumy punktów ich członków.">
-    <title>Zwariowana Lista - Ranking klanów</title>
+    <title>Zwariowana Lista - Klany</title>
     <link rel="stylesheet" href="./assets/css/style.css?v=1.6.6">
 </head>
 <body>
@@ -13,28 +13,72 @@
     </header>
 
     <nav class="page-links" aria-label="Powiązane strony">
-        <a href="./leaderboard.html" class="leaderboard-button">RANKING GRACZY</a>
-        <a href="./index.html#clan-compare" class="leaderboard-button">PORÓWNAJ KLANY</a>
+        <a href="#clan-panel" class="leaderboard-button">KLANY</a>
+        <a href="#clan-rankings" class="leaderboard-button">RANKING KLANÓW</a>
     </nav>
 
     <main class="leaderboard-page clan-leaderboard-page">
-        <h1 class="leaderboard-title">RANKING KLANÓW</h1>
-        <p class="leaderboard-subtitle">
-            Suma ZLP członków klanu; wybierz klan, aby zobaczyć jego wyniki.
-        </p>
-        <div class="clan-leaderboard-list-switch" role="group" aria-label="Lista do rankingu">
-            <a id="clan-leaderboard-zll" class="leaderboard-button" href="./clans.html">ZLL</a>
-            <a id="clan-leaderboard-zcl" class="leaderboard-button" href="./clans.html?list=zcl">ZCL</a>
-        </div>
-        <p id="clan-leaderboard-status" class="account-message" role="status" aria-live="polite">
-            Wczytywanie rankingu klanów…
-        </p>
-        <div id="clan-leaderboard-list">
-            <div class="leaderboard-loading">Wczytywanie klanów…</div>
-        </div>
+        <h1 class="leaderboard-title">KLANY</h1>
+        <section id="clan-panel" class="account-panel clan-panel" aria-labelledby="clan-title">
+            <h2 id="clan-title">Lista klanów</h2>
+            <p id="clan-status" class="account-message" role="status" aria-live="polite">
+                Ładowanie klanów…
+            </p>
+            <form id="clan-create-form" class="account-clan-form" hidden>
+                <label for="clan-name">Nazwa nowego klanu</label>
+                <input id="clan-name" name="name" type="text" minlength="3" maxlength="32" required>
+                <button class="site-auth-button account-action" type="submit">Utwórz klan</button>
+            </form>
+            <div id="clan-list" class="account-list"></div>
+            <section id="clan-compare" class="clan-compare" aria-labelledby="clan-compare-title">
+                <h3 id="clan-compare-title">Porównaj klany</h3>
+                <p class="clan-compare-intro">
+                    Zobacz, które levele ukończone przez jeden klan nie zostały jeszcze ukończone przez drugi.
+                </p>
+                <div class="clan-compare-controls">
+                    <label>
+                        Klan
+                        <select id="clan-compare-left" aria-label="Pierwszy klan"></select>
+                    </label>
+                    <span aria-hidden="true">VS</span>
+                    <label>
+                        Klan
+                        <select id="clan-compare-right" aria-label="Drugi klan"></select>
+                    </label>
+                    <label class="clan-compare-list-label">
+                        Lista
+                        <select id="clan-compare-list" aria-label="Lista leveli">
+                            <option value="zll">ZLL</option>
+                            <option value="zcl">ZCL</option>
+                        </select>
+                    </label>
+                </div>
+                <div id="clan-compare-results" class="clan-compare-results" aria-live="polite">
+                    <p class="account-empty">Wczytywanie danych klanów…</p>
+                </div>
+            </section>
+        </section>
+
+        <section id="clan-rankings" class="clan-rankings">
+            <h2 class="leaderboard-title">RANKING KLANÓW</h2>
+            <p class="leaderboard-subtitle">
+                Suma ZLP członków klanu; wybierz klan, aby zobaczyć jego wyniki.
+            </p>
+            <div class="clan-leaderboard-list-switch" role="group" aria-label="Lista do rankingu">
+                <a id="clan-leaderboard-zll" class="leaderboard-button" href="./clans.html">ZLL</a>
+                <a id="clan-leaderboard-zcl" class="leaderboard-button" href="./clans.html?list=zcl">ZCL</a>
+            </div>
+            <p id="clan-leaderboard-status" class="account-message" role="status" aria-live="polite">
+                Wczytywanie rankingu klanów…
+            </p>
+            <div id="clan-leaderboard-list">
+                <div class="leaderboard-loading">Wczytywanie klanów…</div>
+            </div>
+        </section>
     </main>
 
     <script src="./assets/js/shared.js?v=1.6.4"></script>
+    <script src="./assets/js/clans.js?v=1.1.0"></script>
     <script src="./assets/js/clan-leaderboard.js?v=1.0.0"></script>
 </body>
 </html>

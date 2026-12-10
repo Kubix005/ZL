@@ -35,49 +35,9 @@
         <nav class="list-hub-tools" aria-label="Narzędzia">
             <a class="leaderboard-button" href="./changelog.html">CHANGELOG</a>
             <a class="leaderboard-button" href="./propose-level.html">ZAPROPONUJ LEVEL</a>
+            <a class="leaderboard-button" href="./clans.html">KLANY</a>
         </nav>
-
-        <section id="clan-panel" class="account-panel clan-panel" aria-labelledby="clan-title">
-            <h2 id="clan-title">Klany</h2>
-            <p id="clan-status" class="account-message" role="status" aria-live="polite">
-                Ładowanie klanów…
-            </p>
-            <form id="clan-create-form" class="account-clan-form" hidden>
-                <label for="clan-name">Nazwa nowego klanu</label>
-                <input id="clan-name" name="name" type="text" minlength="3" maxlength="32" required>
-                <button class="site-auth-button account-action" type="submit">Utwórz klan</button>
-            </form>
-            <div id="clan-list" class="account-list"></div>
-            <section id="clan-compare" class="clan-compare" aria-labelledby="clan-compare-title">
-                <h3 id="clan-compare-title">Porównaj klany</h3>
-                <p class="clan-compare-intro">
-                    Zobacz, które levele ukończone przez jeden klan nie zostały jeszcze ukończone przez drugi.
-                </p>
-                <div class="clan-compare-controls">
-                    <label>
-                        Klan
-                        <select id="clan-compare-left" aria-label="Pierwszy klan"></select>
-                    </label>
-                    <span aria-hidden="true">VS</span>
-                    <label>
-                        Klan
-                        <select id="clan-compare-right" aria-label="Drugi klan"></select>
-                    </label>
-                    <label class="clan-compare-list-label">
-                        Lista
-                        <select id="clan-compare-list" aria-label="Lista leveli">
-                            <option value="zll">ZLL</option>
-                            <option value="zcl">ZCL</option>
-                        </select>
-                    </label>
-                </div>
-                <div id="clan-compare-results" class="clan-compare-results" aria-live="polite">
-                    <p class="account-empty">Wczytywanie danych klanów…</p>
-                </div>
-            </section>
-        </section>
     </main>
     <script src="./assets/js/shared.js?v=1.6.4"></script>
-    <script src="./assets/js/clans.js?v=1.1.0"></script>
 </body>
 </html>
