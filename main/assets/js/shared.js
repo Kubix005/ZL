@@ -336,7 +336,7 @@ async function initializeDiscordAuth() {
         const accountLink = document.createElement("a");
         accountLink.className = "site-auth-button";
         accountLink.href = "/account.html";
-        accountLink.textContent = "Konto";
+        accountLink.textContent = "Twoje konto";
 
         const identity = document.createElement("span");
         identity.className = "site-auth-identity";

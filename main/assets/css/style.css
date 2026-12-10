@@ -266,6 +266,63 @@ body::before {
     margin: 10px 0 0 20px;
 }
 
+.account-progress-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 12px;
+}
+
+.account-progress-entry a {
+    color: #cfe7ff;
+    text-decoration: none;
+}
+
+.account-progress-entry a:hover {
+    text-decoration: underline;
+}
+
+.account-progress-entry .progress-card-track {
+    grid-column: 1 / -1;
+    width: 100%;
+}
+
+.account-progress-value {
+    color: #a9d8ff;
+    white-space: nowrap;
+}
+
+.account-clan-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px 12px;
+    max-width: 520px;
+    margin-top: 14px;
+}
+
+.account-clan-form label {
+    grid-column: 1 / -1;
+}
+
+.account-clan-form input {
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid rgba(190, 220, 255, 0.55);
+    border-radius: 8px;
+    background: rgba(3, 14, 26, 0.7);
+    color: white;
+    font: 14px Arial, sans-serif;
+}
+
+.account-clan-members {
+    display: grid;
+    gap: 5px;
+    margin: 10px 0 0 20px;
+}
+
 .account-action {
     margin-top: 10px;
 }

@@ -1,16 +1,25 @@
 {
-    "name": "zll",
-    "main": "worker.mjs",
-    "compatibility_date": "2026-12-09",
-    "assets": {
-        "directory": "./main",
-        "binding": "ASSETS",
-        "run_worker_first": [
-            "/auth/*",
-            "/api/*"
-        ]
-    },
-    "vars": {
-        "DISCORD_REDIRECT_URI": "https://zll.zwariowanalista.workers.dev/auth/discord/callback"
-    }
+	"name": "zll",
+	"main": "worker.mjs",
+	"compatibility_date": "2026-12-09",
+	"assets": {
+		"directory": "./main",
+		"binding": "ASSETS",
+		"run_worker_first": [
+			"/auth/*",
+			"/api/*"
+		]
+	},
+	"vars": {
+		"DISCORD_REDIRECT_URI": "https://zll.zwariowanalista.workers.dev/auth/discord/callback"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "zll-auth",
+			"database_id": "d91a6d67-d7d4-494b-b66b-f5583c67146c",
+			"migrations_dir": "migrations",
+			"remote": true
+		}
+	]
 }

@@ -186,6 +186,204 @@ function createMockD1() {
     };
 }
 
+function createMockClanD1() {
+    const state = { clans: [], members: [] };
+
+    function statement(sql) {
+        let parameters = [];
+        const normalizedSql = sql.replace(/\s+/g, " ").trim().toLowerCase();
+
+        return {
+            sql: normalizedSql,
+            get values() {
+                return parameters;
+            },
+            bind(...values) {
+                parameters = values;
+                return this;
+            },
+            async first() {
+                if (normalizedSql.includes("from clan_members m join clans c")) {
+                    const member = state.members.find(candidate =>
+                        candidate.clan_id === parameters[0] &&
+                        candidate.discord_id === parameters[1]
+                    );
+                    const clan = state.clans.find(candidate =>
+                        candidate.id === member?.clan_id
+                    );
+
+                    return clan ? { owner_discord_id: clan.owner_discord_id } : null;
+                }
+
+                if (normalizedSql.includes("select owner_discord_id from clans where id")) {
+                    const clan = state.clans.find(candidate =>
+                        candidate.id === parameters[0]
+                    );
+                    return clan ? { owner_discord_id: clan.owner_discord_id } : null;
+                }
+
+                if (normalizedSql.includes("select clan_id from clan_members where discord_id")) {
+                    const member = state.members.find(candidate =>
+                        candidate.discord_id === parameters[0]
+                    );
+                    return member ? { clan_id: member.clan_id } : null;
+                }
+
+                if (normalizedSql.includes("select id from clans where id")) {
+                    const clan = state.clans.find(candidate =>
+                        candidate.id === parameters[0]
+                    );
+                    return clan ? { id: clan.id } : null;
+                }
+
+                throw new Error(`Unexpected clan D1 first query: ${normalizedSql}`);
+            },
+            async all() {
+                if (normalizedSql.includes("select id from clans where name_key")) {
+                    const clan = state.clans.find(candidate =>
+                        candidate.name_key === parameters[0]
+                    );
+                    return { results: clan ? [{ id: clan.id }] : [] };
+                }
+
+                if (normalizedSql.startsWith(
+                    "select id, name, owner_discord_id, created_at from clans"
+                )) {
+                    return { results: state.clans };
+                }
+
+                if (normalizedSql.startsWith(
+                    "select clan_id, discord_id, discord_username, joined_at from clan_members"
+                )) {
+                    return { results: state.members };
+                }
+
+                if (normalizedSql.includes("select clan_id from clan_members where discord_id")) {
+                    const member = state.members.find(candidate =>
+                        candidate.discord_id === parameters[0]
+                    );
+                    return { results: member ? [member] : [] };
+                }
+
+                if (normalizedSql.includes("select id from clans where id")) {
+                    const clan = state.clans.find(candidate =>
+                        candidate.id === parameters[0]
+                    );
+                    return { results: clan ? [{ id: clan.id }] : [] };
+                }
+
+                throw new Error(`Unexpected clan D1 all query: ${normalizedSql}`);
+            },
+            async run() {
+                if (normalizedSql.startsWith("insert or ignore into clans")) {
+                    const [id, name, nameKey, ownerId, createdAt, checkedMemberId] = parameters;
+                    const nameExists = state.clans.some(clan =>
+                        clan.name_key === nameKey
+                    );
+                    const alreadyInClan = state.members.some(member =>
+                        member.discord_id === checkedMemberId
+                    );
+
+                    if (!nameExists && !alreadyInClan) {
+                        state.clans.push({
+                            id,
+                            name,
+                            name_key: nameKey,
+                            owner_discord_id: ownerId,
+                            created_at: createdAt
+                        });
+                    }
+
+                    return { success: true };
+                }
+
+                if (normalizedSql.startsWith("insert or ignore into clan_members")) {
+                    if (normalizedSql.includes("select id, owner_discord_id")) {
+                        const [username, joinedAt, clanId, discordId] = parameters;
+                        const clan = state.clans.find(candidate =>
+                            candidate.id === clanId
+                        );
+                        const memberExists = state.members.some(member =>
+                            member.discord_id === discordId
+                        );
+
+                        if (clan && !memberExists) {
+                            state.members.push({
+                                clan_id: clanId,
+                                discord_id: clan.owner_discord_id,
+                                discord_username: username,
+                                joined_at: joinedAt
+                            });
+                        }
+                    } else {
+                        const [clanId, discordId, username, joinedAt, expectedClanId, checkedId] =
+                            parameters;
+                        const clanExists = state.clans.some(clan =>
+                            clan.id === expectedClanId
+                        );
+                        const memberExists = state.members.some(member =>
+                            member.discord_id === checkedId
+                        );
+
+                        if (clanExists && !memberExists) {
+                            state.members.push({
+                                clan_id: clanId,
+                                discord_id: discordId,
+                                discord_username: username,
+                                joined_at: joinedAt
+                            });
+                        }
+                    }
+
+                    return { success: true };
+                }
+
+                if (normalizedSql.startsWith("delete from clan_members")) {
+                    if (normalizedSql.includes("where clan_id = ? and discord_id = ?")) {
+                        const [clanId, discordId] = parameters;
+                        state.members = state.members.filter(member =>
+                            member.clan_id !== clanId || member.discord_id !== discordId
+                        );
+                    } else {
+                        state.members = state.members.filter(member =>
+                            member.clan_id !== parameters[0]
+                        );
+                    }
+
+                    return { success: true };
+                }
+
+                if (normalizedSql.startsWith("delete from clans")) {
+                    state.clans = state.clans.filter(clan =>
+                        clan.id !== parameters[0]
+                    );
+                    return { success: true };
+                }
+
+                throw new Error(`Unexpected clan D1 run query: ${normalizedSql}`);
+            }
+        };
+    }
+
+    return {
+        state,
+        prepare: statement,
+        async batch(statements) {
+            const results = [];
+
+            for (const item of statements) {
+                if (item.sql.startsWith("select ")) {
+                    results.push(await item.all());
+                } else {
+                    results.push(await item.run());
+                }
+            }
+
+            return results;
+        }
+    };
+}
+
 test("owner role takes precedence over list administrator", () => {
     const env = {
         DISCORD_OWNER_ID: "owner-id",
@@ -311,7 +509,7 @@ test("Discord callback creates a session and the API resolves its configured rol
     };
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async url => {
-        if (String(url) === "https://discord.com/api/v10/oauth2/token") {
+        if (String(url) === "https://discord.com/api/oauth2/token") {
             return Response.json({ access_token: "discord-access-token" });
         }
 
@@ -480,4 +678,160 @@ test("owner approval links the existing player record to the Discord account", a
     } finally {
         globalThis.fetch = originalFetch;
     }
+});
+
+test("players can create, join, leave, and disband clans", async () => {
+    const db = createMockClanD1();
+    const ownerToken = await createSessionToken(
+        { id: "clan-owner-id", username: "clan-owner" },
+        sessionSecret
+    );
+    const memberToken = await createSessionToken(
+        { id: "clan-member-id", username: "clan-member" },
+        sessionSecret
+    );
+    const env = { SESSION_SECRET: sessionSecret, DB: db };
+    const createResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/clans", {
+            method: "POST",
+            headers: {
+                Cookie: `__Host-zl_session=${ownerToken}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name: "Level Masters" })
+        }),
+        env
+    );
+    const created = await createResponse.json();
+
+    assert.equal(createResponse.status, 201);
+    assert.equal(created.name, "Level Masters");
+
+    const joinResponse = await worker.fetch(
+        new Request(`https://zll.example.com/api/clans/${created.clanId}/join`, {
+            method: "POST",
+            headers: { Cookie: `__Host-zl_session=${memberToken}` }
+        }),
+        env
+    );
+
+    assert.deepEqual(await joinResponse.json(), {
+        clanId: created.clanId,
+        joined: true
+    });
+
+    const listResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/clans", {
+            headers: { Cookie: `__Host-zl_session=${memberToken}` }
+        }),
+        env
+    );
+    const listedClans = await listResponse.json();
+
+    assert.deepEqual(listedClans.clans[0], {
+        id: created.clanId,
+        name: "Level Masters",
+        createdAt: db.state.clans[0].created_at,
+        memberCount: 2,
+        isMember: true,
+        isOwner: false,
+        members: [
+            { username: "clan-owner", joinedAt: db.state.members[0].joined_at, isOwner: true },
+            { username: "clan-member", joinedAt: db.state.members[1].joined_at, isOwner: false }
+        ]
+    });
+
+    const leaveResponse = await worker.fetch(
+        new Request(`https://zll.example.com/api/clans/${created.clanId}/leave`, {
+            method: "POST",
+            headers: { Cookie: `__Host-zl_session=${memberToken}` }
+        }),
+        env
+    );
+
+    assert.deepEqual(await leaveResponse.json(), {
+        clanId: created.clanId,
+        left: true
+    });
+
+    const disbandResponse = await worker.fetch(
+        new Request(`https://zll.example.com/api/clans/${created.clanId}/disband`, {
+            method: "POST",
+            headers: { Cookie: `__Host-zl_session=${ownerToken}` }
+        }),
+        env
+    );
+
+    assert.deepEqual(await disbandResponse.json(), {
+        clanId: created.clanId,
+        disbanded: true
+    });
+    assert.equal(db.state.clans.length, 0);
+    assert.equal(db.state.members.length, 0);
+});
+
+test("clan creation validates names and enforces a single clan per player", async () => {
+    const db = createMockClanD1();
+    const playerToken = await createSessionToken(
+        { id: "clan-player-id", username: "clan-player" },
+        sessionSecret
+    );
+    const otherPlayerToken = await createSessionToken(
+        { id: "other-clan-player-id", username: "other-clan-player" },
+        sessionSecret
+    );
+    const env = { SESSION_SECRET: sessionSecret, DB: db };
+    const invalidResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/clans", {
+            method: "POST",
+            headers: {
+                Cookie: `__Host-zl_session=${playerToken}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name: "x" })
+        }),
+        env
+    );
+
+    assert.equal(invalidResponse.status, 400);
+
+    const createResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/clans", {
+            method: "POST",
+            headers: {
+                Cookie: `__Host-zl_session=${playerToken}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name: "Polish Clan" })
+        }),
+        env
+    );
+    const created = await createResponse.json();
+    const secondCreateResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/clans", {
+            method: "POST",
+            headers: {
+                Cookie: `__Host-zl_session=${playerToken}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name: "Another Clan" })
+        }),
+        env
+    );
+    const duplicateNameResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/clans", {
+            method: "POST",
+            headers: {
+                Cookie: `__Host-zl_session=${otherPlayerToken}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name: "polish clan" })
+        }),
+        env
+    );
+
+    assert.equal(createResponse.status, 201);
+    assert.equal(secondCreateResponse.status, 409);
+    assert.equal(duplicateNameResponse.status, 409);
+    assert.equal(db.state.clans.length, 1);
 });

@@ -311,7 +311,7 @@ async function finishDiscordLogin(request, env) {
         );
     }
 
-    const tokenResponse = await fetch("https://discord.com/api/v10/oauth2/token", {
+    const tokenResponse = await fetch("https://discord.com/api/oauth2/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
@@ -636,6 +636,287 @@ async function getAccountInfo(request, env) {
     });
 }
 
+async function getClans(request, env) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    const [clansResult, membersResult] = await env.DB.batch([
+        env.DB.prepare(
+            "SELECT id, name, owner_discord_id, created_at FROM clans ORDER BY name COLLATE NOCASE"
+        ),
+        env.DB.prepare(
+            `SELECT clan_id, discord_id, discord_username, joined_at
+             FROM clan_members ORDER BY joined_at, discord_username COLLATE NOCASE`
+        )
+    ]);
+    const ownerByClan = new Map(
+        (clansResult.results ?? []).map(clan => [
+            clan.id,
+            clan.owner_discord_id
+        ])
+    );
+    const membersByClan = new Map();
+
+    for (const member of membersResult.results ?? []) {
+        const members = membersByClan.get(member.clan_id) ?? [];
+        members.push({
+            username: member.discord_username,
+            joinedAt: member.joined_at,
+            isOwner: member.discord_id === ownerByClan.get(member.clan_id),
+            isCurrentUser: member.discord_id === user.id
+        });
+        membersByClan.set(member.clan_id, members);
+    }
+
+    const clans = (clansResult.results ?? []).map(clan => ({
+        id: clan.id,
+        name: clan.name,
+        createdAt: clan.created_at,
+        memberCount: membersByClan.get(clan.id)?.length ?? 0,
+        isMember: (membersByClan.get(clan.id) ?? []).some(member =>
+            member.isCurrentUser
+        ),
+        isOwner: clan.owner_discord_id === user.id,
+        members: (membersByClan.get(clan.id) ?? []).map(
+            ({ username, joinedAt, isOwner }) => ({ username, joinedAt, isOwner })
+        )
+    }));
+
+    return jsonResponse({ clans });
+}
+
+async function createClan(request, env) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    let input;
+
+    try {
+        input = await request.json();
+    } catch {
+        return jsonResponse({ error: "Request body must be valid JSON." }, 400);
+    }
+
+    const name = typeof input?.name === "string" ? input.name.trim() : "";
+
+    if (
+        name.length < 3 ||
+        name.length > 32 ||
+        !/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(name)
+    ) {
+        return jsonResponse({
+            error: "Clan name must be 3–32 characters and contain only letters, numbers, spaces, dots, _ or -."
+        }, 400);
+    }
+
+    const nameKey = name.normalize("NFKC").toLowerCase();
+    const [membership, existingName] = await env.DB.batch([
+        env.DB.prepare(
+            "SELECT clan_id FROM clan_members WHERE discord_id = ?"
+        ).bind(user.id),
+        env.DB.prepare(
+            "SELECT id FROM clans WHERE name_key = ?"
+        ).bind(nameKey)
+    ]);
+
+    if ((membership.results ?? []).length > 0) {
+        return jsonResponse({ error: "Leave your current clan before creating another." }, 409);
+    }
+
+    if ((existingName.results ?? []).length > 0) {
+        return jsonResponse({ error: "A clan with that name already exists." }, 409);
+    }
+
+    const clanId = crypto.randomUUID();
+    const now = Date.now();
+
+    await env.DB.batch([
+        env.DB.prepare(
+            `INSERT OR IGNORE INTO clans
+                (id, name, name_key, owner_discord_id, created_at)
+             SELECT ?, ?, ?, ?, ?
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM clan_members WHERE discord_id = ?
+             )`
+        ).bind(clanId, name, nameKey, user.id, now, user.id),
+        env.DB.prepare(
+            `INSERT OR IGNORE INTO clan_members
+                (clan_id, discord_id, discord_username, joined_at)
+             SELECT id, owner_discord_id, ?, ?
+             FROM clans
+             WHERE id = ?
+               AND NOT EXISTS (
+                   SELECT 1 FROM clan_members WHERE discord_id = ?
+               )`
+        ).bind(user.username, now, clanId, user.id)
+    ]);
+
+    const [createdClan, currentMembership] = await env.DB.batch([
+        env.DB.prepare("SELECT id FROM clans WHERE id = ?").bind(clanId),
+        env.DB.prepare(
+            "SELECT clan_id FROM clan_members WHERE discord_id = ?"
+        ).bind(user.id)
+    ]);
+
+    if ((createdClan.results ?? []).length === 0) {
+        return jsonResponse({
+            error: (currentMembership.results ?? []).length > 0
+                ? "Leave your current clan before creating another."
+                : "A clan with that name already exists."
+        }, 409);
+    }
+
+    if (currentMembership.results?.[0]?.clan_id !== clanId) {
+        return jsonResponse({ error: "Could not add you to the new clan." }, 409);
+    }
+
+    return jsonResponse({ clanId, name }, 201);
+}
+
+function validClanId(clanId) {
+    return /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
+        .test(clanId);
+}
+
+async function joinClan(request, env, clanId) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    if (!validClanId(clanId)) {
+        return jsonResponse({ error: "Invalid clan ID." }, 400);
+    }
+
+    const clan = await env.DB.prepare(
+        "SELECT id FROM clans WHERE id = ?"
+    ).bind(clanId).first();
+
+    if (!clan) {
+        return jsonResponse({ error: "Clan not found." }, 404);
+    }
+
+    const currentMembership = await env.DB.prepare(
+        "SELECT clan_id FROM clan_members WHERE discord_id = ?"
+    ).bind(user.id).first();
+
+    if (currentMembership) {
+        return jsonResponse({ error: "You already belong to a clan." }, 409);
+    }
+
+    await env.DB.prepare(
+        `INSERT OR IGNORE INTO clan_members
+            (clan_id, discord_id, discord_username, joined_at)
+         SELECT ?, ?, ?, ?
+         WHERE EXISTS (SELECT 1 FROM clans WHERE id = ?)
+           AND NOT EXISTS (
+               SELECT 1 FROM clan_members WHERE discord_id = ?
+           )`
+    ).bind(clanId, user.id, user.username, Date.now(), clanId, user.id).run();
+
+    const joinedMembership = await env.DB.prepare(
+        "SELECT clan_id FROM clan_members WHERE discord_id = ?"
+    ).bind(user.id).first();
+
+    if (joinedMembership?.clan_id !== clanId) {
+        return jsonResponse({ error: "You already belong to a clan." }, 409);
+    }
+
+    return jsonResponse({ clanId, joined: true });
+}
+
+async function leaveClan(request, env, clanId) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    if (!validClanId(clanId)) {
+        return jsonResponse({ error: "Invalid clan ID." }, 400);
+    }
+
+    const membership = await env.DB.prepare(
+        `SELECT c.owner_discord_id
+         FROM clan_members m JOIN clans c ON c.id = m.clan_id
+         WHERE m.clan_id = ? AND m.discord_id = ?`
+    ).bind(clanId, user.id).first();
+
+    if (!membership) {
+        return jsonResponse({ error: "You are not a member of that clan." }, 404);
+    }
+
+    if (membership.owner_discord_id === user.id) {
+        return jsonResponse({
+            error: "Clan owners must disband their clan instead of leaving it."
+        }, 409);
+    }
+
+    await env.DB.prepare(
+        "DELETE FROM clan_members WHERE clan_id = ? AND discord_id = ?"
+    ).bind(clanId, user.id).run();
+
+    return jsonResponse({ clanId, left: true });
+}
+
+async function disbandClan(request, env, clanId) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    if (!validClanId(clanId)) {
+        return jsonResponse({ error: "Invalid clan ID." }, 400);
+    }
+
+    const clan = await env.DB.prepare(
+        "SELECT owner_discord_id FROM clans WHERE id = ?"
+    ).bind(clanId).first();
+
+    if (!clan) {
+        return jsonResponse({ error: "Clan not found." }, 404);
+    }
+
+    if (clan.owner_discord_id !== user.id) {
+        return jsonResponse({ error: "Only the clan owner can disband it." }, 403);
+    }
+
+    await env.DB.batch([
+        env.DB.prepare("DELETE FROM clan_members WHERE clan_id = ?").bind(clanId),
+        env.DB.prepare("DELETE FROM clans WHERE id = ?").bind(clanId)
+    ]);
+
+    return jsonResponse({ clanId, disbanded: true });
+}
+
 async function getPlayerClaim(request, env) {
     const user = await getAuthenticatedUser(request, env);
 
@@ -936,6 +1217,40 @@ export default {
             return request.method === "GET"
                 ? getAccountInfo(request, env)
                 : textResponse("Method not allowed.", 405, { Allow: "GET" });
+        }
+
+        if (url.pathname === "/api/clans") {
+            if (request.method === "GET") {
+                return getClans(request, env);
+            }
+
+            if (request.method === "POST") {
+                return createClan(request, env);
+            }
+
+            return textResponse("Method not allowed.", 405, { Allow: "GET, POST" });
+        }
+
+        const clanActionMatch = url.pathname.match(
+            /^\/api\/clans\/([^/]+)\/(join|leave|disband)$/
+        );
+
+        if (clanActionMatch) {
+            if (request.method !== "POST") {
+                return textResponse("Method not allowed.", 405, { Allow: "POST" });
+            }
+
+            const [, clanId, action] = clanActionMatch;
+
+            if (action === "join") {
+                return joinClan(request, env, clanId);
+            }
+
+            if (action === "leave") {
+                return leaveClan(request, env, clanId);
+            }
+
+            return disbandClan(request, env, clanId);
         }
 
         if (url.pathname === "/api/player-claims") {

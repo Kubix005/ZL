@@ -13,6 +13,8 @@ Role są przypisywane po niezmiennym Discord ID:
 
 Właściciel ma pierwszeństwo przed administratorem. Konto Discord nie jest automatycznie łączone z nazwą gracza tylko dlatego, że nazwy są podobne. Na stronie `account.html` gracz może zgłosić dokładny lub podobny nick. Właściciel dostaje powiadomienie na skonfigurowanym kanale Discord i zatwierdza lub odrzuca zgłoszenie na tej samej stronie. Po zatwierdzeniu istniejące ukończenia z pliku odpowiedniej listy są wyświetlane na koncie; pliki leaderboardu nie są przepisywane. Administrator listy nie zatwierdza zgłoszeń i na tym etapie nie może edytować leaderboardu.
 
+Na koncie są też widoczne nieukończone postępy gracza z `progress.json`. Zalogowany użytkownik może utworzyć jeden publiczny klan, dołączyć do istniejącego lub go opuścić; właściciel klanu może go rozwiązać. Lista klanów i członkostwo wymagają logowania przez Discord.
+
 Nie ma predefiniowanych kont Kingryan0 ani ZNWJ — każdy użytkownik loguje się swoim Discordem, a powiązanie ze starym profilem gracza wymaga zgłoszenia i akceptacji właściciela.
 
 Do skonfigurowania ról użyj sekretów Cloudflare Worker `DISCORD_OWNER_ID` oraz opcjonalnie `DISCORD_ADMIN_IDS` (lista ID rozdzielonych przecinkami). Powiadomienia wymagają sekretu `DISCORD_CLAIM_WEBHOOK` z URL-em webhooka prywatnego kanału Discord; webhook oznacza właściciela przez `DISCORD_OWNER_ID`.
