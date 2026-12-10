@@ -864,6 +864,18 @@ test("players can create, join, leave, and disband clans", async () => {
     assert.equal(createResponse.status, 201);
     assert.equal(created.name, "Level Masters");
 
+    const availableClansResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/clans", {
+            headers: { Cookie: `__Host-zl_session=${memberToken}` }
+        }),
+        env
+    );
+    const availableClans = await availableClansResponse.json();
+
+    assert.equal(availableClansResponse.status, 200);
+    assert.equal(availableClans.clans[0].name, "Level Masters");
+    assert.equal(availableClans.clans[0].isMember, false);
+
     const joinResponse = await worker.fetch(
         new Request(`https://zll.example.com/api/clans/${created.clanId}/join`, {
             method: "POST",
