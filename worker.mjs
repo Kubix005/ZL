@@ -636,6 +636,95 @@ async function getAccountInfo(request, env) {
     });
 }
 
+async function getVerifiedDiscordUsers(env, discordId = null) {
+    const linkFilter = discordId ? "WHERE discord_id = ?" : "";
+    const claimFilter = discordId ? "AND discord_id = ?" : "";
+    let linksStatement = env.DB.prepare(
+        `SELECT discord_id, list_key, player_name FROM player_links
+         ${linkFilter} ORDER BY list_key, player_name COLLATE NOCASE`
+    );
+    let claimsStatement = env.DB.prepare(
+        `SELECT discord_id, discord_username FROM player_claims
+         WHERE status = 'approved' ${claimFilter}
+         ORDER BY reviewed_at DESC, created_at DESC`
+    );
+
+    if (discordId) {
+        linksStatement = linksStatement.bind(discordId);
+        claimsStatement = claimsStatement.bind(discordId);
+    }
+
+    const [linksResult, claimsResult] = await Promise.all([
+        linksStatement.all(),
+        claimsStatement.all()
+    ]);
+    const usernamesById = new Map();
+
+    for (const claim of claimsResult.results ?? []) {
+        if (!usernamesById.has(claim.discord_id)) {
+            usernamesById.set(claim.discord_id, claim.discord_username);
+        }
+    }
+
+    const usersById = new Map();
+
+    for (const link of linksResult.results ?? []) {
+        let user = usersById.get(link.discord_id);
+
+        if (!user) {
+            const username = usernamesById.get(link.discord_id);
+
+            if (typeof username !== "string" || !username.trim()) {
+                throw new Error(
+                    `A verified player link has no approved Discord profile (${link.discord_id}).`
+                );
+            }
+
+            user = {
+                id: link.discord_id,
+                username,
+                profiles: []
+            };
+            usersById.set(link.discord_id, user);
+        }
+
+        user.profiles.push({
+            list: link.list_key,
+            playerName: link.player_name
+        });
+    }
+
+    return [...usersById.values()];
+}
+
+async function getPublicDiscordUsers(env) {
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    return jsonResponse({
+        users: await getVerifiedDiscordUsers(env)
+    });
+}
+
+async function getPublicDiscordUser(env, discordId) {
+    if (!/^\d{17,20}$/.test(discordId)) {
+        return jsonResponse({ error: "Invalid Discord user ID." }, 400);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    const user = (await getVerifiedDiscordUsers(env, discordId))[0];
+
+    if (!user) {
+        return jsonResponse({ error: "Verified Discord user not found." }, 404);
+    }
+
+    return jsonResponse({ user });
+}
+
 async function getClans(request, env) {
     const user = await getAuthenticatedUser(request, env);
 
@@ -1554,6 +1643,20 @@ export default {
         if (url.pathname === "/api/account") {
             return request.method === "GET"
                 ? getAccountInfo(request, env)
+                : textResponse("Method not allowed.", 405, { Allow: "GET" });
+        }
+
+        if (url.pathname === "/api/users") {
+            return request.method === "GET"
+                ? getPublicDiscordUsers(env)
+                : textResponse("Method not allowed.", 405, { Allow: "GET" });
+        }
+
+        const publicDiscordUserMatch = url.pathname.match(/^\/api\/users\/([^/]+)$/);
+
+        if (publicDiscordUserMatch) {
+            return request.method === "GET"
+                ? getPublicDiscordUser(env, publicDiscordUserMatch[1])
                 : textResponse("Method not allowed.", 405, { Allow: "GET" });
         }
 

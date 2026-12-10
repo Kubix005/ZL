@@ -12,7 +12,7 @@
 
     <title>Zwariowana Lista - Ranking graczy ZLL</title>
 
-    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.4">
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.5">
 
 </head>
 
@@ -64,6 +64,8 @@
             </div>
         </div>
 
+        <p id="discord-verification-status" class="account-message" role="status" hidden></p>
+
         <div id="leaderboard-list">
 
             <div class="leaderboard-loading">
@@ -73,7 +75,7 @@
         </div>
 
     </main>
-<script src="./assets/js/shared.js?v=1.6.2"></script>
+<script src="./assets/js/shared.js?v=1.6.3"></script>
 <script>
 
 
@@ -109,7 +111,22 @@ function escapeHTML(text) {
 
 }
 
+const VERIFIED_PLAYER_PROFILES = new Map();
+
+function getVerifiedDiscordUserId(playerName) {
+    const listKey = LIST_PAGE_CONTEXT.isChallengeList ? "zcl" : "zll";
+    return VERIFIED_PLAYER_PROFILES.get(
+        `${listKey}::${String(playerName).trim().toLowerCase()}`
+    ) ?? null;
+}
+
 function getPlayerProfileUrl(playerName) {
+    const discordUserId = getVerifiedDiscordUserId(playerName);
+
+    if (discordUserId) {
+        return `./user.html?${new URLSearchParams({ id: discordUserId })}`;
+    }
+
     const params = new URLSearchParams({ player: playerName });
 
     if (LIST_PAGE_CONTEXT.isChallengeList) {
@@ -117,6 +134,55 @@ function getPlayerProfileUrl(playerName) {
     }
 
     return `./player.html?${params.toString()}`;
+}
+
+async function loadVerifiedDiscordProfiles() {
+    const status = document.querySelector("#discord-verification-status");
+    VERIFIED_PLAYER_PROFILES.clear();
+
+    try {
+        const response = await fetch("/api/users", { cache: "no-store" });
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || `Nie udało się wczytać weryfikacji (${response.status}).`);
+        }
+
+        if (!Array.isArray(data.users)) {
+            throw new Error("Serwer zwrócił nieprawidłową listę użytkowników.");
+        }
+
+        data.users.forEach(user => {
+            if (
+                typeof user.id !== "string" ||
+                !/^\d{17,20}$/.test(user.id) ||
+                !Array.isArray(user.profiles)
+            ) {
+                throw new Error("Serwer zwrócił nieprawidłowy profil użytkownika.");
+            }
+
+            user.profiles.forEach(profile => {
+                if (
+                    !["zll", "zcl"].includes(profile.list) ||
+                    typeof profile.playerName !== "string" ||
+                    !profile.playerName.trim()
+                ) {
+                    throw new Error("Serwer zwrócił nieprawidłowe powiązanie profilu.");
+                }
+
+                VERIFIED_PLAYER_PROFILES.set(
+                    `${profile.list}::${profile.playerName.trim().toLowerCase()}`,
+                    user.id
+                );
+            });
+        });
+    } catch (error) {
+        VERIFIED_PLAYER_PROFILES.clear();
+        status.hidden = false;
+        status.textContent =
+            "Nie udało się sprawdzić weryfikacji Discorda; zielone oznaczenia mogą być niedostępne.";
+        console.error("Could not load Discord-verified leaderboard profiles.", error);
+    }
 }
 
 function formatDemonCount(count) {
@@ -302,6 +368,8 @@ async function loadLeaderboard() {
                 `${PACKS_URL} musi zawierać tablicę`
             );
         }
+
+        await loadVerifiedDiscordProfiles();
 
         const videoLinks = new Map();
         links.forEach((link, index) => {
@@ -809,6 +877,15 @@ async function loadLeaderboard() {
 
                 row.className =
                     "leaderboard-row";
+                const isDiscordVerified = Boolean(
+                    getVerifiedDiscordUserId(player.name)
+                );
+                const verifiedClass = isDiscordVerified
+                    ? " leaderboard-player-name-verified"
+                    : "";
+                const verifiedMarker = isDiscordVerified
+                    ? `<span class="discord-verified-marker" aria-label="Zweryfikowany przez Discorda" title="Zweryfikowany przez Discorda">✓</span>`
+                    : "";
 
                 row.innerHTML = `
 
@@ -826,10 +903,10 @@ async function loadLeaderboard() {
                     <span class="leaderboard-player">
 
                         <a
-                            class="leaderboard-player-name"
+                            class="leaderboard-player-name${verifiedClass}"
                             href="${escapeHTML(getPlayerProfileUrl(player.name))}"
                         >
-                            ${escapeHTML(player.name)}
+                            ${escapeHTML(player.name)}${verifiedMarker}
                         </a>
                         <span class="leaderboard-player-titles" aria-label="Tytuł gracza">
                             <span class="leaderboard-player-title leaderboard-rank-${rank.key}">${escapeHTML(rank.title)}</span>

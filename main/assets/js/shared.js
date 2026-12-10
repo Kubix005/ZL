@@ -399,6 +399,7 @@ function initializeSiteNavigation() {
         { label: "Paczki ZCL", path: "/packs.html?list=zcl", challengeOnly: true },
         { label: "Przewidywanie levela", path: "/prediction.html", zllOnly: true },
         { label: "Progres graczy", path: "/progress.html", zllOnly: true },
+        { label: "Użytkownicy", path: "/users.html" },
         { label: "Changelog", path: "/changelog.html" },
         { label: "Twoje konto", path: "/account.html" },
         { label: "Zaproponuj level", path: "/propose-level.html" }

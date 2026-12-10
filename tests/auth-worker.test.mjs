@@ -736,6 +736,119 @@ test("only the configured owner can review player claims", async () => {
     });
 });
 
+test("public Discord user directory groups verified player links and serves profiles", async () => {
+    const verifiedId = "123456789012345678";
+    const otherId = "234567890123456789";
+    const links = [
+        { discord_id: verifiedId, list_key: "zll", player_name: "ZLL Player" },
+        { discord_id: verifiedId, list_key: "zcl", player_name: "ZCL Player" },
+        { discord_id: otherId, list_key: "zll", player_name: "Other Player" }
+    ];
+    const claims = [
+        {
+            discord_id: verifiedId,
+            discord_username: "current-name",
+            status: "approved",
+            reviewed_at: 200,
+            created_at: 20
+        },
+        {
+            discord_id: verifiedId,
+            discord_username: "old-name",
+            status: "approved",
+            reviewed_at: 100,
+            created_at: 10
+        },
+        {
+            discord_id: otherId,
+            discord_username: "other-user",
+            status: "approved",
+            reviewed_at: 150,
+            created_at: 15
+        }
+    ];
+    const db = {
+        prepare(sql) {
+            const normalizedSql = sql.replace(/\s+/g, " ").trim().toLowerCase();
+            let parameters = [];
+
+            return {
+                bind(...values) {
+                    parameters = values;
+                    return this;
+                },
+                async all() {
+                    if (normalizedSql.includes("from player_links")) {
+                        const results = (parameters.length
+                            ? links.filter(link => link.discord_id === parameters[0])
+                            : links).sort((left, right) =>
+                            left.list_key.localeCompare(right.list_key) ||
+                            left.player_name.localeCompare(right.player_name)
+                        );
+                        return { results };
+                    }
+
+                    if (normalizedSql.includes("from player_claims")) {
+                        const results = claims
+                            .filter(claim =>
+                                claim.status === "approved" &&
+                                (!parameters.length || claim.discord_id === parameters[0])
+                            )
+                            .sort((left, right) =>
+                                right.reviewed_at - left.reviewed_at ||
+                                right.created_at - left.created_at
+                            );
+                        return { results };
+                    }
+
+                    throw new Error(`Unexpected public user query: ${normalizedSql}`);
+                }
+            };
+        }
+    };
+
+    const directoryResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/users"),
+        { DB: db }
+    );
+    const directory = await directoryResponse.json();
+
+    assert.equal(directoryResponse.status, 200);
+    assert.equal(directory.users.length, 2);
+    assert.deepEqual(
+        directory.users.find(user => user.id === verifiedId),
+        {
+            id: verifiedId,
+            username: "current-name",
+            profiles: [
+                { list: "zcl", playerName: "ZCL Player" },
+                { list: "zll", playerName: "ZLL Player" }
+            ]
+        }
+    );
+
+    const profileResponse = await worker.fetch(
+        new Request(`https://zll.example.com/api/users/${verifiedId}`),
+        { DB: db }
+    );
+    assert.deepEqual(await profileResponse.json(), {
+        user: {
+            id: verifiedId,
+            username: "current-name",
+            profiles: [
+                { list: "zcl", playerName: "ZCL Player" },
+                { list: "zll", playerName: "ZLL Player" }
+            ]
+        }
+    });
+
+    const invalidIdResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/users/not-a-discord-id"),
+        { DB: db }
+    );
+    assert.equal(invalidIdResponse.status, 400);
+});
+
 test("authenticated level submissions send validated details to the Discord webhook", async () => {
     const token = await createSessionToken(
         { id: "player-discord-id", username: "level-player" },
