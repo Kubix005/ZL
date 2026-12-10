@@ -12,7 +12,7 @@
 
     <title>Zwariowana Lista - Ranking graczy ZLL</title>
 
-    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.5">
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.6">
 
 </head>
 
@@ -112,12 +112,30 @@ function escapeHTML(text) {
 }
 
 const VERIFIED_PLAYER_PROFILES = new Map();
+const VERIFIED_PLAYER_CLANS = new Map();
 
 function getVerifiedDiscordUserId(playerName) {
     const listKey = LIST_PAGE_CONTEXT.isChallengeList ? "zcl" : "zll";
     return VERIFIED_PLAYER_PROFILES.get(
         `${listKey}::${String(playerName).trim().toLowerCase()}`
     ) ?? null;
+}
+
+function getVerifiedDiscordClan(playerName) {
+    const listKey = LIST_PAGE_CONTEXT.isChallengeList ? "zcl" : "zll";
+    return VERIFIED_PLAYER_CLANS.get(
+        `${listKey}::${String(playerName).trim().toLowerCase()}`
+    ) ?? null;
+}
+
+function getClanProfileUrl(clan) {
+    const params = new URLSearchParams({ clan: clan.id });
+
+    if (LIST_PAGE_CONTEXT.isChallengeList) {
+        params.set("list", "zcl");
+    }
+
+    return `./clans.html?${params.toString()}`;
 }
 
 function getPlayerProfileUrl(playerName) {
@@ -139,6 +157,7 @@ function getPlayerProfileUrl(playerName) {
 async function loadVerifiedDiscordProfiles() {
     const status = document.querySelector("#discord-verification-status");
     VERIFIED_PLAYER_PROFILES.clear();
+    VERIFIED_PLAYER_CLANS.clear();
 
     try {
         const response = await fetch("/api/users", { cache: "no-store" });
@@ -156,7 +175,16 @@ async function loadVerifiedDiscordProfiles() {
             if (
                 typeof user.id !== "string" ||
                 !/^\d{17,20}$/.test(user.id) ||
-                !Array.isArray(user.profiles)
+                !Array.isArray(user.profiles) ||
+                (
+                    user.clan !== undefined &&
+                    user.clan !== null &&
+                    (
+                        typeof user.clan.id !== "string" ||
+                        typeof user.clan.name !== "string" ||
+                        !user.clan.name.trim()
+                    )
+                )
             ) {
                 throw new Error("Serwer zwrócił nieprawidłowy profil użytkownika.");
             }
@@ -170,14 +198,18 @@ async function loadVerifiedDiscordProfiles() {
                     throw new Error("Serwer zwrócił nieprawidłowe powiązanie profilu.");
                 }
 
-                VERIFIED_PLAYER_PROFILES.set(
-                    `${profile.list}::${profile.playerName.trim().toLowerCase()}`,
-                    user.id
-                );
+                const profileKey =
+                    `${profile.list}::${profile.playerName.trim().toLowerCase()}`;
+                VERIFIED_PLAYER_PROFILES.set(profileKey, user.id);
+
+                if (user.clan) {
+                    VERIFIED_PLAYER_CLANS.set(profileKey, user.clan);
+                }
             });
         });
     } catch (error) {
         VERIFIED_PLAYER_PROFILES.clear();
+        VERIFIED_PLAYER_CLANS.clear();
         status.hidden = false;
         status.textContent =
             "Nie udało się sprawdzić weryfikacji Discorda; zielone oznaczenia mogą być niedostępne.";
@@ -886,6 +918,10 @@ async function loadLeaderboard() {
                 const verifiedMarker = isDiscordVerified
                     ? `<span class="discord-verified-marker" aria-label="Zweryfikowany przez Discorda" title="Zweryfikowany przez Discorda">✓</span>`
                     : "";
+                const playerClan = getVerifiedDiscordClan(player.name);
+                const clanInfo = playerClan
+                    ? `<span class="leaderboard-player-clan">Klan: <a href="${escapeHTML(getClanProfileUrl(playerClan))}">${escapeHTML(playerClan.name)}</a></span>`
+                    : "";
 
                 row.innerHTML = `
 
@@ -911,6 +947,7 @@ async function loadLeaderboard() {
                         <span class="leaderboard-player-titles" aria-label="Tytuł gracza">
                             <span class="leaderboard-player-title leaderboard-rank-${rank.key}">${escapeHTML(rank.title)}</span>
                         </span>
+                        ${clanInfo}
 
                         <span class="leaderboard-player-stats">
                             ${formatDemonCount(player.completed)} · Hardest: ${player.bestRank}

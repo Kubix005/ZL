@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Konto Discord i powiązane profile graczy Zwariowanej Listy.">
     <title>Konto — Zwariowana Lista</title>
-    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.5">
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.8">
 </head>
 <body>
     <header id="hejder">
@@ -39,6 +39,24 @@
             <h2 id="account-suggestions-title">Czy to Ty?</h2>
             <p>Wybierz swój profil. Wyniki zostaną przypisane po zatwierdzeniu zgłoszenia przez właściciela.</p>
             <div class="account-list"></div>
+            <form id="player-claim-form" class="player-claim-form">
+                <label for="player-claim-list">Nie widzisz swojego profilu? Wybierz listę.</label>
+                <select id="player-claim-list" name="list" required>
+                    <option value="zll">Zwariowany Level List</option>
+                    <option value="zcl">Zwariowany Challenge List</option>
+                </select>
+                <label for="player-claim-name">Wpisz dokładny nick gracza zapisany na stronie.</label>
+                <input
+                    id="player-claim-name"
+                    name="playerName"
+                    type="text"
+                    maxlength="100"
+                    placeholder="np. Ludwiczek"
+                    autocomplete="off"
+                    required
+                >
+                <button class="site-auth-button account-action" type="submit">Zgłoś profil do przypisania</button>
+            </form>
         </section>
         <section id="owner-claims" class="account-panel" aria-labelledby="owner-claims-title" hidden>
             <h2 id="owner-claims-title">Oczekujące zgłoszenia — właściciel</h2>
@@ -47,7 +65,7 @@
     </main>
 
     <script src="./assets/js/shared.js?v=1.6.4"></script>
-    <script src="./assets/js/account.js?v=1.0.0"></script>
+    <script src="./assets/js/account.js?v=1.0.1"></script>
     <script src="./assets/js/clans.js?v=1.0.0"></script>
 </body>
 </html>

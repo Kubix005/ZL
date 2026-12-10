@@ -382,6 +382,25 @@ body::before {
     font: 14px Arial, sans-serif;
 }
 
+.player-claim-form {
+    display: grid;
+    gap: 8px;
+    max-width: 520px;
+    margin-top: 16px;
+}
+
+.player-claim-form input,
+.player-claim-form select {
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid rgba(190, 220, 255, 0.55);
+    border-radius: 8px;
+    background: rgba(3, 14, 26, 0.7);
+    color: white;
+    font: 14px Arial, sans-serif;
+}
+
 .level-submission-form {
     display: grid;
     gap: 8px;
@@ -3584,6 +3603,22 @@ body.compare-body .catch-up-rank {
     margin-top: 6px;
 }
 
+.leaderboard-player-clan {
+    display: block;
+    margin-top: 5px;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 12px;
+}
+
+.leaderboard-player-clan a {
+    color: #78baff;
+    text-decoration: none;
+}
+
+.leaderboard-player-clan a:hover {
+    text-decoration: underline;
+}
+
 .leaderboard-player-title {
     padding: 3px 8px;
     color: #fff;
@@ -4108,6 +4143,11 @@ body.compare-body .catch-up-rank {
 .unbeaten-level-visual {
     display: block;
     text-decoration: none;
+}
+
+.unbeaten-level-visual .winner-level-rank {
+    color: #000;
+    text-shadow: none;
 }
 
 .unbeaten-level-link {

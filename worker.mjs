@@ -639,6 +639,7 @@ async function getAccountInfo(request, env) {
 async function getVerifiedDiscordUsers(env, discordId = null) {
     const linkFilter = discordId ? "WHERE discord_id = ?" : "";
     const claimFilter = discordId ? "AND discord_id = ?" : "";
+    const clanFilter = discordId ? "WHERE m.discord_id = ?" : "";
     let linksStatement = env.DB.prepare(
         `SELECT discord_id, list_key, player_name FROM player_links
          ${linkFilter} ORDER BY list_key, player_name COLLATE NOCASE`
@@ -648,17 +649,30 @@ async function getVerifiedDiscordUsers(env, discordId = null) {
          WHERE status = 'approved' ${claimFilter}
          ORDER BY reviewed_at DESC, created_at DESC`
     );
+    let clansStatement = env.DB.prepare(
+        `SELECT m.discord_id, c.id, c.name
+         FROM clan_members m JOIN clans c ON c.id = m.clan_id
+         ${clanFilter}`
+    );
 
     if (discordId) {
         linksStatement = linksStatement.bind(discordId);
         claimsStatement = claimsStatement.bind(discordId);
+        clansStatement = clansStatement.bind(discordId);
     }
 
-    const [linksResult, claimsResult] = await Promise.all([
+    const [linksResult, claimsResult, clansResult] = await Promise.all([
         linksStatement.all(),
-        claimsStatement.all()
+        claimsStatement.all(),
+        clansStatement.all()
     ]);
     const usernamesById = new Map();
+    const clansByDiscordId = new Map(
+        (clansResult.results ?? []).map(clan => [
+            clan.discord_id,
+            { id: clan.id, name: clan.name }
+        ])
+    );
 
     for (const claim of claimsResult.results ?? []) {
         if (!usernamesById.has(claim.discord_id)) {
@@ -683,7 +697,8 @@ async function getVerifiedDiscordUsers(env, discordId = null) {
             user = {
                 id: link.discord_id,
                 username,
-                profiles: []
+                profiles: [],
+                clan: clansByDiscordId.get(link.discord_id) ?? null
             };
             usersById.set(link.discord_id, user);
         }
@@ -1422,15 +1437,6 @@ async function getPlayerClaim(request, env) {
 
     if (!record) {
         return jsonResponse({ error: "That player is not on the selected list." }, 404);
-    }
-
-    const identifiers = [user.username, user.globalName].filter(Boolean);
-    const suggestions = findPlayerSuggestions(records, identifiers, new Set());
-
-    if (!suggestions.some(candidate => candidate.playerName === playerName)) {
-        return jsonResponse({
-            error: "The selected player name does not match your Discord profile closely enough."
-        }, 400);
     }
 
     const linked = await env.DB.prepare(

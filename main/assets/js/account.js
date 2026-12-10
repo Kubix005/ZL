@@ -7,6 +7,7 @@ const accountStatus = document.querySelector("#account-status");
 const accountLinks = document.querySelector("#account-links .account-list");
 const accountClaims = document.querySelector("#account-claims .account-list");
 const accountSuggestions = document.querySelector("#account-suggestions .account-list");
+const playerClaimForm = document.querySelector("#player-claim-form");
 const ownerClaimsPanel = document.querySelector("#owner-claims");
 const ownerClaims = document.querySelector("#owner-claims .account-list");
 
@@ -203,6 +204,19 @@ function renderSuggestions(suggestions) {
         ));
     }
 }
+
+playerClaimForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const formData = new FormData(playerClaimForm);
+    const button = playerClaimForm.querySelector("button[type='submit']");
+
+    submitClaim(
+        String(formData.get("list")),
+        String(formData.get("playerName")).trim(),
+        button
+    );
+});
 
 async function reviewClaim(claimId, decision, button) {
     button.disabled = true;

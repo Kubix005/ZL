@@ -771,6 +771,9 @@ test("public Discord user directory groups verified player links and serves prof
             created_at: 15
         }
     ];
+    const memberships = [
+        { discord_id: verifiedId, id: "clan-1", name: "Clan One" }
+    ];
     const db = {
         prepare(sql) {
             const normalizedSql = sql.replace(/\s+/g, " ").trim().toLowerCase();
@@ -782,6 +785,14 @@ test("public Discord user directory groups verified player links and serves prof
                     return this;
                 },
                 async all() {
+                    if (normalizedSql.includes("from clan_members m join clans c")) {
+                        return {
+                            results: memberships.filter(member =>
+                                !parameters.length || member.discord_id === parameters[0]
+                            )
+                        };
+                    }
+
                     if (normalizedSql.includes("from player_links")) {
                         const results = (parameters.length
                             ? links.filter(link => link.discord_id === parameters[0])
@@ -824,12 +835,14 @@ test("public Discord user directory groups verified player links and serves prof
         {
             id: verifiedId,
             username: "current-name",
+            clan: { id: "clan-1", name: "Clan One" },
             profiles: [
                 { list: "zcl", playerName: "ZCL Player" },
                 { list: "zll", playerName: "ZLL Player" }
             ]
         }
     );
+    assert.equal(directory.users.find(user => user.id === otherId).clan, null);
 
     const profileResponse = await worker.fetch(
         new Request(`https://zll.example.com/api/users/${verifiedId}`),
@@ -839,6 +852,7 @@ test("public Discord user directory groups verified player links and serves prof
         user: {
             id: verifiedId,
             username: "current-name",
+            clan: { id: "clan-1", name: "Clan One" },
             profiles: [
                 { list: "zcl", playerName: "ZCL Player" },
                 { list: "zll", playerName: "ZLL Player" }
@@ -1024,10 +1038,10 @@ test("level submissions report webhook delivery failures", async () => {
     }
 });
 
-test("owner approval links the existing player record to the Discord account", async () => {
+test("owner approval links a differently named Discord account to the requested player", async () => {
     const db = createMockD1();
     const playerToken = await createSessionToken(
-        { id: "player-discord-id", username: "Zwariowanyy" },
+        { id: "player-discord-id", username: "Kicek1146_2" },
         sessionSecret
     );
     const ownerId = "123456789012345678";
@@ -1036,7 +1050,7 @@ test("owner approval links the existing player record to the Discord account", a
         sessionSecret
     );
     const zllPlayers = [{
-        Player: "Zwariowanyy",
+        Player: "Ludwiczek",
         Demons: ["Stereo Timing", "Ball Knowledge"]
     }];
     const env = {
@@ -1064,6 +1078,19 @@ test("owner approval links the existing player record to the Discord account", a
     };
 
     try {
+        const unknownPlayerResponse = await worker.fetch(
+            new Request("https://zll.example.com/api/player-claims", {
+                method: "POST",
+                headers: {
+                    Cookie: `__Host-zl_session=${playerToken}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ list: "zll", playerName: "Not a player" })
+            }),
+            env
+        );
+        assert.equal(unknownPlayerResponse.status, 404);
+
         const claimResponse = await worker.fetch(
             new Request("https://zll.example.com/api/player-claims", {
                 method: "POST",
@@ -1071,7 +1098,7 @@ test("owner approval links the existing player record to the Discord account", a
                     Cookie: `__Host-zl_session=${playerToken}`,
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({ list: "zll", playerName: "Zwariowanyy" })
+                body: JSON.stringify({ list: "zll", playerName: "Ludwiczek" })
             }),
             env
         );
@@ -1090,6 +1117,8 @@ test("owner approval links the existing player record to the Discord account", a
         );
 
         assert.equal((await pendingResponse.json()).claims.length, 1);
+        assert.equal(db.state.claims[0].discord_username, "Kicek1146_2");
+        assert.equal(db.state.claims[0].player_name, "Ludwiczek");
 
         const approvalResponse = await worker.fetch(
             new Request(
