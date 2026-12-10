@@ -2364,6 +2364,248 @@ body::before {
     margin-top: 0;
 }
 
+.clan-profile-back {
+    margin-bottom: 16px;
+    text-decoration: none;
+}
+
+.clan-profile-layout {
+    display: grid;
+    grid-template-columns: minmax(230px, 30%) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.clan-profile-sidebar {
+    min-width: 0;
+    padding: 18px;
+    background: linear-gradient(155deg, rgba(20, 67, 112, 0.8), rgba(3, 14, 26, 0.9));
+    border: 1px solid rgba(150, 205, 255, 0.25);
+    border-radius: 10px;
+}
+
+.clan-profile-sidebar h1 {
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+    font-size: clamp(24px, 3vw, 32px);
+}
+
+.clan-profile-subtitle {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.clan-profile-level-points {
+    display: grid;
+    gap: 4px;
+    margin: 18px 0;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 12px;
+}
+
+.clan-profile-level-points strong {
+    color: white;
+    font-size: 26px;
+}
+
+.clan-profile-rankings {
+    margin-bottom: 18px;
+}
+
+.clan-profile-rankings h3,
+.clan-profile-sidebar > h3 {
+    margin: 14px 0 8px;
+    font-size: 16px;
+}
+
+.clan-profile-rankings p {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 13px;
+}
+
+.clan-profile-rankings p span {
+    color: rgba(255, 255, 255, 0.76);
+}
+
+.clan-profile-rankings p strong {
+    color: #ff9a32;
+}
+
+.clan-profile-members {
+    display: grid;
+    gap: 7px;
+    margin: 10px 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.clan-profile-member {
+    display: flex;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 8px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 6px;
+}
+
+.clan-profile-member-avatar {
+    display: grid;
+    flex: 0 0 34px;
+    height: 34px;
+    place-items: center;
+    color: #cfe7ff;
+    font-weight: bold;
+    background: rgba(120, 185, 255, 0.16);
+    border-radius: 50%;
+}
+
+.clan-profile-member-name {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.clan-profile-top-member {
+    color: #ff8b21;
+    font-size: 20px;
+}
+
+.clan-profile-member-points {
+    color: rgba(255, 255, 255, 0.66);
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.clan-profile-sidebar > .leaderboard-button {
+    display: flex;
+    width: fit-content;
+    margin: 0 auto;
+    text-decoration: none;
+}
+
+.clan-profile-levels-panel {
+    min-width: 0;
+}
+
+.clan-profile-list-switch {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 8px;
+}
+
+.clan-profile-list-link {
+    padding: 10px 14px;
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: bold;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+}
+
+.clan-profile-list-link[aria-current="page"] {
+    color: white;
+    border-color: #ff8b21;
+}
+
+.clan-profile-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 12px;
+}
+
+.clan-profile-tab {
+    min-height: 44px;
+    padding: 8px;
+    color: rgba(255, 255, 255, 0.58);
+    background: transparent;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.clan-profile-tab[aria-selected="true"] {
+    color: white;
+    border-color: #ff8b21;
+}
+
+.clan-profile-tab:focus-visible {
+    outline: 2px solid #a9d8ff;
+    outline-offset: -2px;
+}
+
+.clan-profile-level-list {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.clan-profile-level {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-height: 86px;
+    padding: 12px 16px;
+    color: white;
+    text-decoration: none;
+    background-color: #101923;
+    background-position: center;
+    background-size: cover;
+    border: 1px solid rgba(150, 205, 255, 0.18);
+    border-radius: 9px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.clan-profile-level:hover {
+    transform: translateY(-1px);
+    border-color: rgba(255, 139, 33, 0.8);
+}
+
+.clan-profile-level:focus-visible {
+    outline: 2px solid #a9d8ff;
+    outline-offset: 2px;
+}
+
+.clan-profile-level-rank {
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.clan-profile-level-details {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.clan-profile-level-details strong {
+    overflow-wrap: anywhere;
+    font-size: clamp(16px, 2vw, 22px);
+}
+
+.clan-profile-level-meta {
+    color: rgba(255, 255, 255, 0.84);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.clan-profile-empty {
+    padding: 14px;
+    color: rgba(255, 255, 255, 0.72);
+    text-align: center;
+}
+
 .clan-leaderboard-member-list {
     display: grid;
     gap: 8px;
@@ -4688,6 +4930,10 @@ body.compare-body .catch-up-rank {
 
     .clan-leaderboard-page .leaderboard-row {
         grid-template-columns: 50px minmax(0, 1fr) 90px;
+    }
+
+    .clan-profile-layout {
+        grid-template-columns: minmax(0, 1fr);
     }
 
 

@@ -1,4 +1,4 @@
-const clanPanel = new URLSearchParams(window.location.search).has("clan")
+const clanPanel = new URLSearchParams(window.location.search).get("clan")
     ? null
     : document.querySelector("#clan-panel");
 

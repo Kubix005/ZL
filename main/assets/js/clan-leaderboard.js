@@ -115,6 +115,7 @@ function buildClanLeaderboardScores(clans, players, levels, packs) {
             let memberHardestRank = null;
             const memberCompletedLevels = [];
             const memberCreatedLevels = new Map();
+            const memberCompletedRanks = new Set();
 
             getPlayerCompletions(player).forEach(completion => {
                 const key = String(completion ?? "").trim().toLowerCase();
@@ -126,6 +127,11 @@ function buildClanLeaderboardScores(clans, players, levels, packs) {
                 if (!levelEntry) {
                     return;
                 }
+
+                if (memberCompletedRanks.has(levelEntry.rank)) {
+                    return;
+                }
+                memberCompletedRanks.add(levelEntry.rank);
 
                 if (levelEntry.rank <= 100) {
                     memberLevelPoints += levelEntry.points;
@@ -158,7 +164,7 @@ function buildClanLeaderboardScores(clans, players, levels, packs) {
                         String(levelName ?? "").trim().toLowerCase()
                     );
 
-                    if (levelEntry) {
+                    if (levelEntry && !memberCreatedLevels.has(levelEntry.rank)) {
                         const clanLevel = createdLevels.get(levelEntry.rank) ?? {
                             ...levelEntry,
                             createdBy: []
@@ -448,6 +454,8 @@ function renderClanProfile(clan, clans) {
     zllUrl.searchParams.set("clan", clan.id);
     const zclUrl = new URL(zllUrl);
     zclUrl.searchParams.set("list", "zcl");
+    document.querySelector("#clan-profile-back").href =
+        `./clans.html${listKey === "zcl" ? "?list=zcl" : ""}`;
     document.querySelector("#clan-profile-zll").href = zllUrl.toString();
     document.querySelector("#clan-profile-zcl").href = zclUrl.toString();
     document.querySelector("#clan-profile-member-leaderboard").href =
@@ -464,6 +472,11 @@ function renderClanProfile(clan, clans) {
     rankedMembers.forEach(member => {
         const item = document.createElement("li");
         item.className = "clan-profile-member";
+        item.append(clanLeaderboardElement(
+            "span",
+            String(member.username).trim().charAt(0).toUpperCase(),
+            "clan-profile-member-avatar"
+        ));
         const name = document.createElement("span");
         name.className = "clan-profile-member-name";
         name.append(clanLeaderboardElement("strong", member.username));
