@@ -448,8 +448,23 @@ if (clanPanel) {
                 loginLink.className = "site-auth-button";
                 loginLink.href = "/auth/discord";
                 clanStatus.append(" ", loginLink);
+                const comparisonMessage = createClanElement(
+                    "p",
+                    "Zaloguj się przez Discord, aby porównywać klany.",
+                    "account-message"
+                );
+                const comparisonLoginLink = createClanElement("a", "Zaloguj przez Discord");
+                comparisonLoginLink.className = "site-auth-button";
+                comparisonLoginLink.href = "/auth/discord";
+                comparisonMessage.append(" ", comparisonLoginLink);
+                clanCompareResults.replaceChildren(comparisonMessage);
             } else {
                 clanStatus.textContent = error.message;
+                clanCompareResults.replaceChildren(createClanElement(
+                    "p",
+                    `Nie udało się wczytać klanów: ${error.message}`,
+                    "account-message"
+                ));
             }
 
             console.error("Could not load clans.", error);

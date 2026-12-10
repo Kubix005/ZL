@@ -6,7 +6,7 @@ const selectedClanId = new URLSearchParams(window.location.search).get("clan");
 const clanProfile = document.querySelector("#clan-profile");
 const clanPageTitle = document.querySelector("#clans-page-title");
 const clanPageLinks = document.querySelector("#clan-page-links");
-const clanPanel = document.querySelector("#clan-panel");
+const clanManagementPanel = document.querySelector("#clan-panel");
 const clanRankings = document.querySelector("#clan-rankings");
 document.querySelector(
     listKey === "zcl" ? "#clan-leaderboard-zcl" : "#clan-leaderboard-zll"
@@ -15,7 +15,7 @@ document.querySelector(
 if (selectedClanId) {
     clanPageTitle.hidden = true;
     clanPageLinks.hidden = true;
-    clanPanel.hidden = true;
+    clanManagementPanel.hidden = true;
     clanRankings.hidden = true;
     clanProfile.hidden = false;
     document.querySelector("#clan-profile-zcl")?.setAttribute(
