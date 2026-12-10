@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Ranking klanów Zwariowanej Listy według sumy punktów ich członków.">
+    <title>Zwariowana Lista - Ranking klanów</title>
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.6">
+</head>
+<body>
+    <header id="hejder">
+        <a href="index.html" class="header-home">Zwariowana Lista</a>
+    </header>
+
+    <nav class="page-links" aria-label="Powiązane strony">
+        <a href="./leaderboard.html" class="leaderboard-button">RANKING GRACZY</a>
+        <a href="./index.html#clan-compare" class="leaderboard-button">PORÓWNAJ KLANY</a>
+    </nav>
+
+    <main class="leaderboard-page clan-leaderboard-page">
+        <h1 class="leaderboard-title">RANKING KLANÓW</h1>
+        <p class="leaderboard-subtitle">
+            Suma ZLP członków klanu; wybierz klan, aby zobaczyć jego wyniki.
+        </p>
+        <div class="clan-leaderboard-list-switch" role="group" aria-label="Lista do rankingu">
+            <a id="clan-leaderboard-zll" class="leaderboard-button" href="./clans.html">ZLL</a>
+            <a id="clan-leaderboard-zcl" class="leaderboard-button" href="./clans.html?list=zcl">ZCL</a>
+        </div>
+        <p id="clan-leaderboard-status" class="account-message" role="status" aria-live="polite">
+            Wczytywanie rankingu klanów…
+        </p>
+        <div id="clan-leaderboard-list">
+            <div class="leaderboard-loading">Wczytywanie klanów…</div>
+        </div>
+    </main>
+
+    <script src="./assets/js/shared.js?v=1.6.4"></script>
+    <script src="./assets/js/clan-leaderboard.js?v=1.0.0"></script>
+</body>
+</html>

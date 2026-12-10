@@ -2322,6 +2322,63 @@ body::before {
 
 }
 
+.clan-leaderboard-page .leaderboard-row {
+    grid-template-columns: 80px minmax(0, 1fr) 150px;
+}
+
+.clan-leaderboard-page .leaderboard-player-stats {
+    overflow-wrap: anywhere;
+}
+
+.clan-leaderboard-page .leaderboard-points {
+    white-space: nowrap;
+}
+
+.clan-leaderboard-list-switch {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.clan-leaderboard-list-switch .leaderboard-button {
+    margin: 0;
+}
+
+.clan-leaderboard-list-switch .leaderboard-button[aria-current="page"] {
+    border-color: rgba(169, 216, 255, 0.85);
+    background: rgba(60, 165, 245, 0.24);
+}
+
+.clan-leaderboard-members {
+    margin-bottom: 8px;
+}
+
+.clan-leaderboard-member-list {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.clan-leaderboard-member-list li {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 5px 16px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 6px;
+}
+
+.clan-leaderboard-member-list li > span {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.clan-leaderboard-unlinked {
+    color: #ffd27d !important;
+}
+
 
 .leaderboard-title {
 
@@ -4617,6 +4674,10 @@ body.compare-body .catch-up-rank {
 
         padding: 14px;
 
+    }
+
+    .clan-leaderboard-page .leaderboard-row {
+        grid-template-columns: 50px minmax(0, 1fr) 90px;
     }
 
 
