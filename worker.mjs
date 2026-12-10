@@ -647,14 +647,28 @@ async function getClans(request, env) {
         return databaseUnavailable();
     }
 
-    const [clansResult, membersResult] = await env.DB.batch([
+    const [clansResult, membersResult, requestsResult] = await env.DB.batch([
         env.DB.prepare(
             "SELECT id, name, owner_discord_id, created_at FROM clans ORDER BY name COLLATE NOCASE"
         ),
         env.DB.prepare(
             `SELECT clan_id, discord_id, discord_username, joined_at
              FROM clan_members ORDER BY joined_at, discord_username COLLATE NOCASE`
-        )
+        ),
+        env.DB.prepare(
+            `SELECT id, clan_id, discord_id, discord_username, status, requested_at
+             FROM clan_join_requests
+             WHERE status = 'pending'
+                OR (
+                    discord_id = ?
+                    AND id = (
+                        SELECT id FROM clan_join_requests
+                        WHERE discord_id = ?
+                        ORDER BY requested_at DESC LIMIT 1
+                    )
+                )
+             ORDER BY requested_at DESC`
+        ).bind(user.id, user.id)
     ]);
     const ownerByClan = new Map(
         (clansResult.results ?? []).map(clan => [
@@ -662,7 +676,11 @@ async function getClans(request, env) {
             clan.owner_discord_id
         ])
     );
+    const clanNames = new Map(
+        (clansResult.results ?? []).map(clan => [clan.id, clan.name])
+    );
     const membersByClan = new Map();
+    const requestsByClan = new Map();
 
     for (const member of membersResult.results ?? []) {
         const members = membersByClan.get(member.clan_id) ?? [];
@@ -675,6 +693,24 @@ async function getClans(request, env) {
         membersByClan.set(member.clan_id, members);
     }
 
+    for (const joinRequest of requestsResult.results ?? []) {
+        if (
+            joinRequest.status === "pending" &&
+            ownerByClan.get(joinRequest.clan_id) === user.id
+        ) {
+            const requests = requestsByClan.get(joinRequest.clan_id) ?? [];
+            requests.push({
+                id: joinRequest.id,
+                username: joinRequest.discord_username,
+                requestedAt: joinRequest.requested_at
+            });
+            requestsByClan.set(joinRequest.clan_id, requests);
+        }
+    }
+
+    const myRequest = (requestsResult.results ?? []).find(
+        joinRequest => joinRequest.discord_id === user.id
+    );
     const clans = (clansResult.results ?? []).map(clan => ({
         id: clan.id,
         name: clan.name,
@@ -686,10 +722,21 @@ async function getClans(request, env) {
         isOwner: clan.owner_discord_id === user.id,
         members: (membersByClan.get(clan.id) ?? []).map(
             ({ username, joinedAt, isOwner }) => ({ username, joinedAt, isOwner })
-        )
+        ),
+        requests: requestsByClan.get(clan.id) ?? []
     }));
 
-    return jsonResponse({ clans });
+    return jsonResponse({
+        clans,
+        myRequest: myRequest
+            ? {
+                id: myRequest.id,
+                clanId: myRequest.clan_id,
+                clanName: clanNames.get(myRequest.clan_id) ?? null,
+                status: myRequest.status
+            }
+            : null
+    });
 }
 
 async function createClan(request, env) {
@@ -724,13 +771,16 @@ async function createClan(request, env) {
     }
 
     const nameKey = name.normalize("NFKC").toLowerCase();
-    const [membership, existingName] = await env.DB.batch([
+    const [membership, existingName, pendingRequest] = await env.DB.batch([
         env.DB.prepare(
             "SELECT clan_id FROM clan_members WHERE discord_id = ?"
         ).bind(user.id),
         env.DB.prepare(
             "SELECT id FROM clans WHERE name_key = ?"
-        ).bind(nameKey)
+        ).bind(nameKey),
+        env.DB.prepare(
+            "SELECT id FROM clan_join_requests WHERE discord_id = ? AND status = 'pending'"
+        ).bind(user.id)
     ]);
 
     if ((membership.results ?? []).length > 0) {
@@ -739,6 +789,12 @@ async function createClan(request, env) {
 
     if ((existingName.results ?? []).length > 0) {
         return jsonResponse({ error: "A clan with that name already exists." }, 409);
+    }
+
+    if ((pendingRequest.results ?? []).length > 0) {
+        return jsonResponse({
+            error: "Cancel your pending clan request before creating a clan."
+        }, 409);
     }
 
     const clanId = crypto.randomUUID();
@@ -751,8 +807,12 @@ async function createClan(request, env) {
              SELECT ?, ?, ?, ?, ?
              WHERE NOT EXISTS (
                  SELECT 1 FROM clan_members WHERE discord_id = ?
+             )
+               AND NOT EXISTS (
+                   SELECT 1 FROM clan_join_requests
+                   WHERE discord_id = ? AND status = 'pending'
              )`
-        ).bind(clanId, name, nameKey, user.id, now, user.id),
+        ).bind(clanId, name, nameKey, user.id, now, user.id, user.id),
         env.DB.prepare(
             `INSERT OR IGNORE INTO clan_members
                 (clan_id, discord_id, discord_username, joined_at)
@@ -765,10 +825,13 @@ async function createClan(request, env) {
         ).bind(user.username, now, clanId, user.id)
     ]);
 
-    const [createdClan, currentMembership] = await env.DB.batch([
+    const [createdClan, currentMembership, currentRequest] = await env.DB.batch([
         env.DB.prepare("SELECT id FROM clans WHERE id = ?").bind(clanId),
         env.DB.prepare(
             "SELECT clan_id FROM clan_members WHERE discord_id = ?"
+        ).bind(user.id),
+        env.DB.prepare(
+            "SELECT id FROM clan_join_requests WHERE discord_id = ? AND status = 'pending'"
         ).bind(user.id)
     ]);
 
@@ -776,7 +839,9 @@ async function createClan(request, env) {
         return jsonResponse({
             error: (currentMembership.results ?? []).length > 0
                 ? "Leave your current clan before creating another."
-                : "A clan with that name already exists."
+                : (currentRequest.results ?? []).length > 0
+                    ? "Cancel your pending clan request before creating a clan."
+                    : "A clan with that name already exists."
         }, 409);
     }
 
@@ -792,7 +857,7 @@ function validClanId(clanId) {
         .test(clanId);
 }
 
-async function joinClan(request, env, clanId) {
+async function requestToJoinClan(request, env, clanId) {
     const user = await getAuthenticatedUser(request, env);
 
     if (!user) {
@@ -823,25 +888,183 @@ async function joinClan(request, env, clanId) {
         return jsonResponse({ error: "You already belong to a clan." }, 409);
     }
 
+    const existingRequest = await env.DB.prepare(
+        `SELECT id, clan_id FROM clan_join_requests
+         WHERE discord_id = ? AND status = 'pending'`
+    ).bind(user.id).first();
+
+    if (existingRequest) {
+        return jsonResponse({
+            error: existingRequest.clan_id === clanId
+                ? "You already have a pending request for this clan."
+                : "You already have a pending request for another clan."
+        }, 409);
+    }
+
+    const requestId = crypto.randomUUID();
     await env.DB.prepare(
-        `INSERT OR IGNORE INTO clan_members
-            (clan_id, discord_id, discord_username, joined_at)
-         SELECT ?, ?, ?, ?
+        `INSERT OR IGNORE INTO clan_join_requests
+            (id, clan_id, discord_id, discord_username, status, requested_at)
+         SELECT ?, ?, ?, ?, 'pending', ?
          WHERE EXISTS (SELECT 1 FROM clans WHERE id = ?)
            AND NOT EXISTS (
                SELECT 1 FROM clan_members WHERE discord_id = ?
+           )
+           AND NOT EXISTS (
+               SELECT 1 FROM clan_join_requests
+               WHERE discord_id = ? AND status = 'pending'
            )`
-    ).bind(clanId, user.id, user.username, Date.now(), clanId, user.id).run();
+    ).bind(
+        requestId,
+        clanId,
+        user.id,
+        user.username,
+        Date.now(),
+        clanId,
+        user.id,
+        user.id
+    ).run();
 
-    const joinedMembership = await env.DB.prepare(
-        "SELECT clan_id FROM clan_members WHERE discord_id = ?"
-    ).bind(user.id).first();
+    const createdRequest = await env.DB.prepare(
+        "SELECT id FROM clan_join_requests WHERE id = ? AND status = 'pending'"
+    ).bind(requestId).first();
 
-    if (joinedMembership?.clan_id !== clanId) {
-        return jsonResponse({ error: "You already belong to a clan." }, 409);
+    if (!createdRequest) {
+        return jsonResponse({
+            error: "Could not submit a request. You may already belong to a clan or have another pending request."
+        }, 409);
     }
 
-    return jsonResponse({ clanId, joined: true });
+    return jsonResponse({
+        requestId,
+        clanId,
+        status: "pending"
+    }, 202);
+}
+
+async function reviewClanJoinRequest(request, env, requestId, action) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return databaseUnavailable();
+    }
+
+    if (!validClanId(requestId)) {
+        return jsonResponse({ error: "Invalid clan request ID." }, 400);
+    }
+
+    const joinRequest = await env.DB.prepare(
+        `SELECT r.id, r.clan_id, r.discord_id, r.discord_username, r.status,
+                c.owner_discord_id
+         FROM clan_join_requests r
+         JOIN clans c ON c.id = r.clan_id
+         WHERE r.id = ?`
+    ).bind(requestId).first();
+
+    if (!joinRequest) {
+        return jsonResponse({ error: "Clan request not found." }, 404);
+    }
+
+    if (joinRequest.status !== "pending") {
+        return jsonResponse({ error: "Clan request has already been reviewed." }, 409);
+    }
+
+    if (action === "cancel") {
+        if (joinRequest.discord_id !== user.id) {
+            return jsonResponse({ error: "Only the requester can cancel this request." }, 403);
+        }
+
+        await env.DB.prepare(
+            `UPDATE clan_join_requests
+             SET status = 'cancelled', reviewed_at = ?
+             WHERE id = ? AND discord_id = ? AND status = 'pending'`
+        ).bind(Date.now(), requestId, user.id).run();
+
+        const cancelledRequest = await env.DB.prepare(
+            "SELECT status FROM clan_join_requests WHERE id = ?"
+        ).bind(requestId).first();
+
+        if (cancelledRequest?.status !== "cancelled") {
+            return jsonResponse({ error: "Clan request has already been reviewed." }, 409);
+        }
+
+        return jsonResponse({ requestId, status: "cancelled" });
+    }
+
+    if (joinRequest.owner_discord_id !== user.id) {
+        return jsonResponse({ error: "Only the clan creator can review requests." }, 403);
+    }
+
+    if (action === "reject") {
+        await env.DB.prepare(
+            `UPDATE clan_join_requests
+             SET status = 'rejected', reviewed_at = ?, reviewed_by = ?
+             WHERE id = ? AND status = 'pending'`
+        ).bind(Date.now(), user.id, requestId).run();
+
+        const rejectedRequest = await env.DB.prepare(
+            "SELECT status FROM clan_join_requests WHERE id = ?"
+        ).bind(requestId).first();
+
+        if (rejectedRequest?.status !== "rejected") {
+            return jsonResponse({ error: "Clan request has already been reviewed." }, 409);
+        }
+
+        return jsonResponse({ requestId, status: "rejected" });
+    }
+
+    const currentMembership = await env.DB.prepare(
+        "SELECT clan_id FROM clan_members WHERE discord_id = ?"
+    ).bind(joinRequest.discord_id).first();
+
+    if (currentMembership) {
+        return jsonResponse({
+            error: "This user already belongs to a clan."
+        }, 409);
+    }
+
+    const reviewedAt = Date.now();
+    await env.DB.batch([
+        env.DB.prepare(
+            `INSERT OR IGNORE INTO clan_members
+                (clan_id, discord_id, discord_username, joined_at)
+             SELECT r.clan_id, r.discord_id, r.discord_username, ?
+             FROM clan_join_requests r
+             JOIN clans c ON c.id = r.clan_id
+             WHERE r.id = ? AND r.status = 'pending'
+               AND c.owner_discord_id = ?
+               AND NOT EXISTS (
+                   SELECT 1 FROM clan_members
+                   WHERE discord_id = r.discord_id
+               )`
+        ).bind(reviewedAt, requestId, user.id),
+        env.DB.prepare(
+            `UPDATE clan_join_requests
+             SET status = 'approved', reviewed_at = ?, reviewed_by = ?
+             WHERE id = ? AND status = 'pending'
+               AND EXISTS (
+                   SELECT 1 FROM clan_members
+                   WHERE clan_id = clan_join_requests.clan_id
+                     AND discord_id = clan_join_requests.discord_id
+               )`
+        ).bind(reviewedAt, user.id, requestId)
+    ]);
+
+    const reviewedRequest = await env.DB.prepare(
+        "SELECT status FROM clan_join_requests WHERE id = ?"
+    ).bind(requestId).first();
+
+    if (reviewedRequest?.status !== "approved") {
+        return jsonResponse({
+            error: "Could not accept the request. The user may already belong to another clan."
+        }, 409);
+    }
+
+    return jsonResponse({ requestId, status: "approved" });
 }
 
 async function leaveClan(request, env, clanId) {
@@ -1243,7 +1466,7 @@ export default {
             const [, clanId, action] = clanActionMatch;
 
             if (action === "join") {
-                return joinClan(request, env, clanId);
+                return requestToJoinClan(request, env, clanId);
             }
 
             if (action === "leave") {
@@ -1251,6 +1474,21 @@ export default {
             }
 
             return disbandClan(request, env, clanId);
+        }
+
+        const clanRequestActionMatch = url.pathname.match(
+            /^\/api\/clan-requests\/([^/]+)\/(approve|reject|cancel)$/
+        );
+
+        if (clanRequestActionMatch) {
+            return request.method === "POST"
+                ? reviewClanJoinRequest(
+                    request,
+                    env,
+                    clanRequestActionMatch[1],
+                    clanRequestActionMatch[2]
+                )
+                : textResponse("Method not allowed.", 405, { Allow: "POST" });
         }
 
         if (url.pathname === "/api/player-claims") {

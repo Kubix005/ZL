@@ -25,15 +25,15 @@
             <h2 id="account-progress-title">Twój progres</h2>
             <div class="account-list"></div>
         </section>
-        <section id="account-clans" class="account-panel" aria-labelledby="account-clans-title">
-            <h2 id="account-clans-title">Klany</h2>
+        <section id="clan-panel" class="account-panel clan-panel" aria-labelledby="clan-title">
+            <h2 id="clan-title">Klany</h2>
             <p id="clan-status" class="account-message" role="status" aria-live="polite"></p>
             <form id="clan-create-form" class="account-clan-form">
                 <label for="clan-name">Nazwa nowego klanu</label>
                 <input id="clan-name" name="name" type="text" minlength="3" maxlength="32" required>
                 <button class="site-auth-button account-action" type="submit">Utwórz klan</button>
             </form>
-            <div id="account-clans-list" class="account-list"></div>
+            <div id="clan-list" class="account-list"></div>
         </section>
         <section id="account-claims" class="account-panel" aria-labelledby="account-claims-title">
             <h2 id="account-claims-title">Zgłoszenia powiązania profilu</h2>
@@ -52,5 +52,6 @@
 
     <script src="./assets/js/shared.js?v=1.6.1"></script>
     <script src="./assets/js/account.js?v=1.0.0"></script>
+    <script src="./assets/js/clans.js?v=1.0.0"></script>
 </body>
 </html>

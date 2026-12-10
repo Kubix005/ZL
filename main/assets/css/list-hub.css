@@ -87,6 +87,11 @@
     margin: 0;
 }
 
+.list-hub .clan-panel {
+    margin-top: 32px;
+    text-align: left;
+}
+
 .changelog-page {
     width: min(850px, 92%);
     margin: 32px auto 80px;

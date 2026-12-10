@@ -6,9 +6,6 @@ const LIST_LABELS = {
 const accountStatus = document.querySelector("#account-status");
 const accountLinks = document.querySelector("#account-links .account-list");
 const accountProgress = document.querySelector("#account-progress .account-list");
-const accountClans = document.querySelector("#account-clans-list");
-const clanStatus = document.querySelector("#clan-status");
-const clanCreateForm = document.querySelector("#clan-create-form");
 const accountClaims = document.querySelector("#account-claims .account-list");
 const accountSuggestions = document.querySelector("#account-suggestions .account-list");
 const ownerClaimsPanel = document.querySelector("#owner-claims");
@@ -250,118 +247,6 @@ async function renderProgress(links) {
     }
 }
 
-async function runClanAction(path, options = {}) {
-    clanStatus.textContent = "";
-
-    try {
-        await requestJson(path, options);
-        await renderClans();
-    } catch (error) {
-        clanStatus.textContent = error.message;
-    }
-}
-
-async function renderClans() {
-    accountClans.replaceChildren();
-    clanStatus.textContent = "Ładowanie klanów…";
-
-    try {
-        const data = await requestJson("/api/clans");
-        const currentClan = data.clans.find(clan => clan.isMember);
-        clanCreateForm.hidden = Boolean(currentClan);
-        clanStatus.textContent = currentClan
-            ? `Należysz do klanu ${currentClan.name}.`
-            : "Możesz utworzyć klan albo dołączyć do istniejącego.";
-
-        if (data.clans.length === 0) {
-            accountClans.append(createTextElement(
-                "p",
-                "Nie ma jeszcze żadnych klanów.",
-                "account-empty"
-            ));
-            return;
-        }
-
-        data.clans.forEach(clan => {
-            const card = document.createElement("article");
-            card.className = "account-card";
-            card.append(createTextElement("h3", clan.name));
-            card.append(createTextElement(
-                "p",
-                `${clan.memberCount} ${clan.memberCount === 1 ? "członek" : "członków"}`
-            ));
-
-            const members = document.createElement("ul");
-            members.className = "account-clan-members";
-            clan.members.forEach(member => {
-                members.append(createTextElement(
-                    "li",
-                    `${member.username}${member.isOwner ? " · właściciel" : ""}`
-                ));
-            });
-            card.append(members);
-
-            if (clan.isOwner) {
-                const disbandButton = createTextElement("button", "Rozwiąż klan");
-                disbandButton.type = "button";
-                disbandButton.className = "site-auth-button account-action";
-                disbandButton.addEventListener("click", () => {
-                    if (window.confirm(`Czy na pewno rozwiązać klan „${clan.name}”?`)) {
-                        runClanAction(
-                            `/api/clans/${encodeURIComponent(clan.id)}/disband`,
-                            { method: "POST" }
-                        );
-                    }
-                });
-                card.append(disbandButton);
-            } else if (clan.isMember) {
-                const leaveButton = createTextElement("button", "Opuść klan");
-                leaveButton.type = "button";
-                leaveButton.className = "site-auth-button account-action";
-                leaveButton.addEventListener("click", () =>
-                    runClanAction(
-                        `/api/clans/${encodeURIComponent(clan.id)}/leave`,
-                        { method: "POST" }
-                    )
-                );
-                card.append(leaveButton);
-            } else if (!currentClan) {
-                const joinButton = createTextElement("button", "Dołącz do klanu");
-                joinButton.type = "button";
-                joinButton.className = "site-auth-button account-action";
-                joinButton.addEventListener("click", () =>
-                    runClanAction(
-                        `/api/clans/${encodeURIComponent(clan.id)}/join`,
-                        { method: "POST" }
-                    )
-                );
-                card.append(joinButton);
-            }
-
-            accountClans.append(card);
-        });
-    } catch (error) {
-        clanCreateForm.hidden = true;
-        clanStatus.textContent = error.message;
-        console.error("Could not load clans.", error);
-    }
-}
-
-clanCreateForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const submitButton = clanCreateForm.querySelector("button[type='submit']");
-    submitButton.disabled = true;
-
-    await runClanAction("/api/clans", {
-        method: "POST",
-        body: JSON.stringify({
-            name: new FormData(clanCreateForm).get("name")
-        })
-    });
-
-    submitButton.disabled = false;
-});
-
 function renderClaims(claims) {
     accountClaims.replaceChildren();
 
@@ -551,10 +436,7 @@ async function loadAccount() {
         renderSuggestions(data.suggestions);
         accountStatus.textContent =
             `Zalogowano jako ${data.user.username}.`;
-        await Promise.all([
-            renderProgress(data.links),
-            renderClans()
-        ]);
+        await renderProgress(data.links);
 
         if (data.user.role === "owner") {
             await renderOwnerClaims();
