@@ -5,7 +5,6 @@ const LIST_LABELS = {
 
 const accountStatus = document.querySelector("#account-status");
 const accountLinks = document.querySelector("#account-links .account-list");
-const accountProgress = document.querySelector("#account-progress .account-list");
 const accountClaims = document.querySelector("#account-claims .account-list");
 const accountSuggestions = document.querySelector("#account-suggestions .account-list");
 const ownerClaimsPanel = document.querySelector("#owner-claims");
@@ -91,160 +90,6 @@ function renderLinks(links) {
 
         accountLinks.append(card);
     });
-}
-
-async function renderProgress(links) {
-    accountProgress.replaceChildren();
-    const zllLinks = links.filter(link => link.list === "zll");
-
-    if (zllLinks.length === 0) {
-        accountProgress.append(createTextElement(
-            "p",
-            "Połącz profil ZLL, aby zobaczyć przypisany do niego progres.",
-            "account-empty"
-        ));
-        return;
-    }
-
-    try {
-        const [progressResponse, levelsResponse] = await Promise.all([
-            fetch("./progress.json", { cache: "no-cache" }),
-            fetch("./lists/zll/levels.json", { cache: "no-cache" })
-        ]);
-
-        if (!progressResponse.ok || !levelsResponse.ok) {
-            throw new Error("Nie udało się pobrać danych progresu.");
-        }
-
-        const [progressEntries, allLevels] = await Promise.all([
-            progressResponse.json(),
-            levelsResponse.json()
-        ]);
-
-        if (!Array.isArray(progressEntries) || !Array.isArray(allLevels)) {
-            throw new Error("Dane progresu lub leveli mają nieprawidłowy format.");
-        }
-
-        const levels = allLevels
-            .filter(level => !isLegacyLevel(level))
-            .slice(0, 100);
-        const levelsById = new Map(
-            levels.map((level, index) => [
-                String(level.id),
-                { level, rank: index + 1 }
-            ])
-        );
-        const linkedPlayers = new Map(
-            zllLinks.map(link => [
-                link.playerName.trim().toLowerCase(),
-                link
-            ])
-        );
-        const completedByPlayer = new Map(
-            zllLinks.map(link => [
-                link.playerName.trim().toLowerCase(),
-                new Set(link.completions.map(name => name.trim().toLowerCase()))
-            ])
-        );
-        const progressByPlayer = new Map();
-
-        progressEntries.forEach(entry => {
-            const playerKey = String(entry?.player ?? "").trim().toLowerCase();
-            const playerLink = linkedPlayers.get(playerKey);
-            const levelEntry = levelsById.get(String(entry?.["level-id"] ?? ""));
-            const progressValue = parseProgressValue(entry?.procent);
-
-            if (!playerLink || !levelEntry || !progressValue) {
-                return;
-            }
-
-            const completedNames = completedByPlayer.get(playerKey);
-            if (
-                completedNames.has(String(levelEntry.level.id).toLowerCase()) ||
-                completedNames.has(String(levelEntry.level.name).trim().toLowerCase())
-            ) {
-                return;
-            }
-
-            const playerProgress = progressByPlayer.get(playerKey) ?? new Map();
-            const levelId = String(levelEntry.level.id);
-            const previousProgress = playerProgress.get(levelId);
-            playerProgress.set(levelId, previousProgress
-                ? combineProgressValues([previousProgress, progressValue])
-                : progressValue);
-            progressByPlayer.set(playerKey, playerProgress);
-        });
-
-        zllLinks.forEach(link => {
-            const card = document.createElement("article");
-            card.className = "account-card";
-            card.append(createTextElement("h3", link.playerName));
-            const playerProgress = progressByPlayer.get(
-                link.playerName.trim().toLowerCase()
-            );
-            const entries = [...(playerProgress ?? new Map()).entries()]
-                .map(([levelId, progressValue]) => ({
-                    ...levelsById.get(levelId),
-                    progressValue
-                }))
-                .sort((left, right) => left.rank - right.rank);
-
-            if (entries.length === 0) {
-                card.append(createTextElement(
-                    "p",
-                    "Brak zapisanych postępów dla tego profilu.",
-                    "account-empty"
-                ));
-            }
-
-            entries.forEach(entry => {
-                const progressCard = document.createElement("div");
-                progressCard.className = "account-progress-entry";
-                const title = createTextElement(
-                    "a",
-                    `#${entry.rank} ${entry.level.name}`
-                );
-                title.href = `./level.html?${new URLSearchParams({
-                    id: String(entry.level.id)
-                })}`;
-                progressCard.append(title);
-                const track = document.createElement("div");
-                track.className = "progress-card-track";
-                track.setAttribute("role", "img");
-                track.setAttribute(
-                    "aria-label",
-                    `Progres: ${entry.progressValue.label}`
-                );
-
-                entry.progressValue.segments.forEach(segment => {
-                    const fill = document.createElement("span");
-                    fill.className = `progress-card-fill${segment.reverseGradient
-                        ? " progress-fill-reversed"
-                        : ""}`;
-                    fill.style.left = `${segment.start}%`;
-                    fill.style.width = `${segment.end - segment.start}%`;
-                    track.append(fill);
-                });
-
-                const value = createTextElement(
-                    "strong",
-                    entry.progressValue.label,
-                    "account-progress-value"
-                );
-                progressCard.append(track, value);
-                card.append(progressCard);
-            });
-
-            accountProgress.append(card);
-        });
-    } catch (error) {
-        accountProgress.replaceChildren(createTextElement(
-            "p",
-            error.message,
-            "account-message"
-        ));
-        console.error("Could not load player progress.", error);
-    }
 }
 
 function renderClaims(claims) {
@@ -436,8 +281,6 @@ async function loadAccount() {
         renderSuggestions(data.suggestions);
         accountStatus.textContent =
             `Zalogowano jako ${data.user.username}.`;
-        await renderProgress(data.links);
-
         if (data.user.role === "owner") {
             await renderOwnerClaims();
         } else {
