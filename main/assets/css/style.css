@@ -242,7 +242,7 @@ body::before {
     top: calc(100% + 10px);
     left: 0;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
     gap: 4px;
     width: min(460px, calc(100vw - 40px));
     max-height: min(70vh, 520px);
@@ -257,6 +257,36 @@ body::before {
 
 .site-navigation:not([open]) > .site-navigation-menu {
     display: none;
+}
+
+#hejder.site-navigation-open {
+    flex-wrap: wrap;
+}
+
+#hejder.site-navigation-open .header-home {
+    order: 1;
+}
+
+#hejder.site-navigation-open .site-navigation {
+    position: static;
+    top: auto;
+    left: auto;
+    flex: 0 0 100%;
+    order: 2;
+    width: 100%;
+    transform: none;
+}
+
+#hejder.site-navigation-open .site-navigation-menu {
+    position: static;
+    width: 100%;
+    max-height: min(55vh, 440px);
+    margin: 10px auto 0;
+    transform: none;
+}
+
+#hejder.site-navigation-open .site-auth {
+    top: 45px;
 }
 
 .site-navigation-link {
@@ -1221,10 +1251,8 @@ body::before {
 
     .site-navigation-menu {
 
-        left: 50%;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: min(440px, calc(100vw - 32px));
-        transform: translateX(-50%);
+        width: 100%;
 
     }
 

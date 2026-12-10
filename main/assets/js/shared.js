@@ -444,6 +444,9 @@ function initializeSiteNavigation() {
 
     navigation.append(toggle, menu);
     header.append(navigation);
+    navigation.addEventListener("toggle", () => {
+        header.classList.toggle("site-navigation-open", navigation.open);
+    });
 
     document.addEventListener("click", event => {
         if (!navigation.contains(event.target)) {
