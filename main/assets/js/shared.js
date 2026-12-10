@@ -374,4 +374,90 @@ async function initializeDiscordAuth() {
     }
 }
 
+function initializeSiteNavigation() {
+    const header = document.querySelector("#hejder");
+
+    if (!header) {
+        return;
+    }
+
+    const isChallengeList =
+        LIST_PAGE_CONTEXT.isChallengeList ||
+        document.body.dataset.listName === "ZCL";
+    const links = [
+        { label: "Strona główna", path: "/index.html" },
+        { label: "Zwariowany Level List (ZLL)", path: "/lists/zll/index.html" },
+        { label: "Zwariowany Challenge List (ZCL)", path: "/lists/challenge/index.html" },
+        { label: "Ranking graczy", path: "/leaderboard.html", listSpecific: true },
+        { label: "Lista leveli", path: "/levels.html", listSpecific: true },
+        { label: "Ostatnio wbite", path: "/recently.html", listSpecific: true },
+        { label: "Levele bez zwycięzców", path: "/unbeaten.html", listSpecific: true },
+        { label: "Zwycięzcy leveli", path: "/winners.html", listSpecific: true },
+        { label: "Porównaj graczy", path: "/compare.html", listSpecific: true },
+        { label: "Nowe levele", path: "/new-levels.html", listSpecific: true },
+        { label: "Autorzy", path: "/authors.html", listSpecific: true },
+        { label: "Paczki ZCL", path: "/packs.html?list=zcl", challengeOnly: true },
+        { label: "Przewidywanie levela", path: "/prediction.html", zllOnly: true },
+        { label: "Progres graczy", path: "/progress.html", zllOnly: true },
+        { label: "Changelog", path: "/changelog.html" },
+        { label: "Twoje konto", path: "/account.html" },
+        { label: "Zaproponuj level", path: "/propose-level.html" }
+    ];
+    const navigation = document.createElement("details");
+    navigation.className = "site-navigation";
+    const toggle = document.createElement("summary");
+    toggle.className = "site-auth-button site-navigation-toggle";
+    toggle.textContent = "MENU";
+    const menu = document.createElement("nav");
+    menu.className = "site-navigation-menu";
+    menu.setAttribute("aria-label", "Nawigacja po stronie");
+    const currentUrl = new URL(window.location.href);
+
+    for (const item of links) {
+        if (
+            (item.challengeOnly && !isChallengeList) ||
+            (item.zllOnly && isChallengeList)
+        ) {
+            continue;
+        }
+
+        const url = new URL(item.path, window.location.origin);
+
+        if (item.listSpecific && isChallengeList) {
+            url.searchParams.set("list", "zcl");
+        }
+
+        const link = document.createElement("a");
+        link.className = "site-navigation-link";
+        link.href = url.toString();
+        link.textContent = item.label;
+
+        if (
+            url.pathname === currentUrl.pathname &&
+            url.searchParams.get("list") === currentUrl.searchParams.get("list")
+        ) {
+            link.setAttribute("aria-current", "page");
+        }
+
+        menu.append(link);
+    }
+
+    navigation.append(toggle, menu);
+    header.append(navigation);
+
+    document.addEventListener("click", event => {
+        if (!navigation.contains(event.target)) {
+            navigation.open = false;
+        }
+    });
+
+    navigation.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            navigation.open = false;
+            toggle.focus();
+        }
+    });
+}
+
+initializeSiteNavigation();
 initializeDiscordAuth();
