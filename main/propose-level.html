@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Zaproponuj level do Zwariowanej Listy.">
+    <title>Zaproponuj level — Zwariowana Lista</title>
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.2">
+</head>
+<body>
+    <header id="hejder">
+        <a href="./index.html" class="header-home">Zwariowana Lista</a>
+    </header>
+
+    <main class="account-page">
+        <p><a href="./index.html">← Wróć do strony głównej</a></p>
+        <h1>Zaproponuj level</h1>
+        <p>Twoja propozycja trafi na Discord do ręcznej weryfikacji — level pojawi się na liście dopiero po akceptacji.</p>
+
+        <section
+            id="level-submission-panel"
+            class="account-panel level-submission-panel"
+            aria-labelledby="level-submission-title"
+        >
+            <h2 id="level-submission-title">Dane levela</h2>
+            <p id="level-submission-status" class="account-message" role="status" aria-live="polite">
+                Ładowanie formularza…
+            </p>
+            <form id="level-submission-form" class="level-submission-form" hidden>
+                <label for="submission-list">Lista</label>
+                <select id="submission-list" name="list" required>
+                    <option value="zll">ZLL</option>
+                    <option value="zcl">ZCL</option>
+                </select>
+
+                <label for="submission-level-id">ID levela</label>
+                <input
+                    id="submission-level-id"
+                    name="levelId"
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]{1,20}"
+                    maxlength="20"
+                    required
+                >
+
+                <label for="submission-level-name">Nazwa levela</label>
+                <input
+                    id="submission-level-name"
+                    name="levelName"
+                    type="text"
+                    maxlength="100"
+                    required
+                >
+
+                <label for="submission-video-url">Wideo weryfikacji (HTTPS)</label>
+                <input
+                    id="submission-video-url"
+                    name="videoUrl"
+                    type="url"
+                    pattern="https://.+"
+                    maxlength="1024"
+                    required
+                >
+
+                <label for="submission-notes">Dodatkowe uwagi (opcjonalnie)</label>
+                <textarea
+                    id="submission-notes"
+                    name="notes"
+                    maxlength="500"
+                    rows="3"
+                ></textarea>
+
+                <button class="site-auth-button" type="submit">Wyślij propozycję</button>
+            </form>
+        </section>
+    </main>
+
+    <script src="./assets/js/shared.js?v=1.6.1"></script>
+    <script src="./assets/js/level-submission.js?v=1.0.1"></script>
+</body>
+</html>

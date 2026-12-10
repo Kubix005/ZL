@@ -42,7 +42,7 @@ if (levelSubmissionPanel) {
 
             if (!data.authenticated) {
                 levelSubmissionStatus.textContent =
-                    "Zaloguj się przez Discord, aby zgłosić level.";
+                    "Zaloguj się przez Discord, aby zaproponować level.";
                 const loginLink = document.createElement("a");
                 loginLink.className = "site-auth-button";
                 loginLink.href = "/auth/discord";
@@ -52,7 +52,7 @@ if (levelSubmissionPanel) {
             }
 
             levelSubmissionStatus.textContent =
-                `Zgłoszenie zostanie wysłane przez Discord jako ${data.user.username}.`;
+                `Propozycja zostanie wysłana przez Discord jako ${data.user.username}.`;
             levelSubmissionForm.hidden = false;
         } catch (error) {
             levelSubmissionStatus.textContent = error.message;
@@ -65,7 +65,7 @@ if (levelSubmissionPanel) {
         const submitButton = levelSubmissionForm.querySelector("button[type='submit']");
         const formData = new FormData(levelSubmissionForm);
         submitButton.disabled = true;
-        levelSubmissionStatus.textContent = "Wysyłanie zgłoszenia…";
+        levelSubmissionStatus.textContent = "Wysyłanie propozycji…";
 
         try {
             await submitJson("/api/level-submissions", {
@@ -77,7 +77,7 @@ if (levelSubmissionPanel) {
             });
             levelSubmissionForm.reset();
             levelSubmissionStatus.textContent =
-                "Zgłoszenie wysłano do administracji Discorda. Level zostanie sprawdzony przed dodaniem.";
+                "Propozycję wysłano do administracji Discorda. Level zostanie sprawdzony przed dodaniem.";
         } catch (error) {
             levelSubmissionStatus.textContent = error.message;
             console.error("Could not submit a level.", error);

@@ -1222,9 +1222,9 @@ async function submitLevel(request, env) {
     }
 
     const message = {
-        content: `<@${ownerId}> Nowe zgłoszenie levela do ${listName}.`,
+        content: `<@${ownerId}> Nowa propozycja levela do ${listName}.`,
         embeds: [{
-            title: `Zgłoszenie levela — ${listName}`,
+            title: `Propozycja levela — ${listName}`,
             color: 0x4b9be8,
             fields,
             timestamp: new Date().toISOString()
@@ -1242,13 +1242,13 @@ async function submitLevel(request, env) {
     } catch (error) {
         console.error("Could not send a level submission to Discord.", error);
         return jsonResponse({
-            error: "Nie udało się wysłać zgłoszenia do Discorda. Spróbuj ponownie."
+            error: "Nie udało się wysłać propozycji do Discorda. Spróbuj ponownie."
         }, 502);
     }
 
     if (!webhookResponse.ok) {
         return jsonResponse({
-            error: "Nie udało się wysłać zgłoszenia do Discorda. Spróbuj ponownie."
+            error: "Nie udało się wysłać propozycji do Discorda. Spróbuj ponownie."
         }, 502);
     }
 

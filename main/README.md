@@ -15,7 +15,7 @@ Właściciel ma pierwszeństwo przed administratorem. Konto Discord nie jest aut
 
 Na stronie głównej zalogowany użytkownik może utworzyć klan albo poprosić o dołączenie do istniejącego. Dołączenie wymaga akceptacji twórcy klanu; tylko on może zatwierdzać i odrzucać prośby. Członek może opuścić klan, a twórca go rozwiązać. Lista klanów i członkostwo wymagają logowania przez Discord.
 
-Zalogowani użytkownicy mogą też zgłaszać levele z formularza na stronie głównej. Zgłoszenie zawiera listę ZLL/ZCL, ID i nazwę levela, wymagany link HTTPS do wideo weryfikacji oraz opcjonalne uwagi. Dane zgłaszającego są pobierane z sesji Discord, a powiadomienie trafia na webhook skonfigurowany przez `DISCORD_CLAIM_WEBHOOK` i oznacza właściciela z `DISCORD_OWNER_ID`. Zgłoszenia są przesyłane do Discorda do ręcznej weryfikacji i nie są zapisywane w D1; funkcja używa istniejącego webhooka i nie wymaga migracji bazy.
+Zalogowani przez Discord użytkownicy mogą proponować levele na stronie `propose-level.html`, do której prowadzi przycisk na stronie głównej. Propozycja zawiera listę ZLL/ZCL, ID i nazwę levela, wymagany link HTTPS do wideo weryfikacji oraz opcjonalne uwagi. Dane proponującego są pobierane z sesji Discord, a powiadomienie trafia na webhook skonfigurowany przez `DISCORD_CLAIM_WEBHOOK` i oznacza właściciela z `DISCORD_OWNER_ID`. Propozycje są przesyłane do Discorda do ręcznej weryfikacji i nie są zapisywane w D1; funkcja używa istniejącego webhooka i nie wymaga migracji bazy.
 
 Nie ma predefiniowanych kont Kingryan0 ani ZNWJ — każdy użytkownik loguje się swoim Discordem, a powiązanie ze starym profilem gracza wymaga zgłoszenia i akceptacji właściciela.
 
