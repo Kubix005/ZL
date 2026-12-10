@@ -512,6 +512,146 @@ body::before {
     font-family: Pusab, Arial Black, sans-serif;
 }
 
+.clan-compare {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(150, 205, 255, 0.22);
+}
+
+.clan-compare > h3 {
+    margin-bottom: 8px;
+    color: #a9d8ff;
+    font-size: 21px;
+}
+
+.clan-compare-intro,
+.clan-compare-coverage {
+    color: rgba(255, 255, 255, 0.72);
+    line-height: 1.5;
+}
+
+.clan-compare-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.clan-compare-controls label {
+    display: grid;
+    gap: 6px;
+    color: #cfe7ff;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.clan-compare-controls select {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    color: white;
+    color-scheme: dark;
+    background: rgba(3, 14, 26, 0.72);
+    border: 1px solid rgba(150, 205, 255, 0.35);
+    border-radius: 7px;
+    font: inherit;
+}
+
+.clan-compare-controls select:focus-visible {
+    outline: 2px solid #a9d8ff;
+    outline-offset: 2px;
+}
+
+.clan-compare-controls > span {
+    padding-bottom: 12px;
+    color: #a9d8ff;
+    font-weight: bold;
+}
+
+.clan-compare-controls .clan-compare-list-label {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(220px, 100%);
+}
+
+.clan-compare-results {
+    display: grid;
+    gap: 18px;
+    margin-top: 18px;
+}
+
+.clan-compare-coverage {
+    font-size: 13px;
+}
+
+.clan-compare-difference {
+    min-width: 0;
+}
+
+.clan-compare-difference h4 {
+    margin-bottom: 10px;
+    color: #cfe7ff;
+    line-height: 1.45;
+}
+
+.clan-compare-levels {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.clan-compare-level {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+    padding: 10px 14px;
+    color: white;
+    text-decoration: none;
+    background: linear-gradient(110deg, rgba(20, 67, 112, 0.72), rgba(3, 14, 26, 0.84));
+    border: 1px solid rgba(150, 205, 255, 0.2);
+    border-radius: 8px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.clan-compare-level:hover {
+    transform: translateY(-1px);
+    border-color: rgba(169, 216, 255, 0.7);
+}
+
+.clan-compare-level:focus-visible {
+    outline: 2px solid #a9d8ff;
+    outline-offset: 2px;
+}
+
+.clan-compare-rank {
+    color: #a9d8ff;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.clan-compare-level-details {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+.clan-compare-level-details strong {
+    overflow-wrap: anywhere;
+}
+
+.clan-compare-points {
+    color: rgba(255, 255, 255, 0.7);
+    white-space: nowrap;
+    font-size: 13px;
+}
+
 .account-clan-requests {
     display: grid;
     gap: 8px;
@@ -4511,6 +4651,26 @@ body.compare-body .catch-up-rank {
 
         gap: 14px;
 
+    }
+
+    .clan-compare-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .clan-compare-controls > span {
+        padding: 0;
+        text-align: center;
+    }
+
+    .clan-compare-controls .clan-compare-list-label {
+        grid-column: auto;
+        justify-self: stretch;
+        width: auto;
+    }
+
+    .clan-compare-level {
+        grid-template-columns: 46px minmax(0, 1fr);
+        padding: 10px;
     }
 
     .compare-versus {

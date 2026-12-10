@@ -752,7 +752,7 @@ async function getClans(request, env) {
         return databaseUnavailable();
     }
 
-    const [clansResult, membersResult, requestsResult] = await env.DB.batch([
+    const [clansResult, membersResult, requestsResult, playerLinksResult] = await env.DB.batch([
         env.DB.prepare(
             "SELECT id, name, owner_discord_id, created_at FROM clans ORDER BY name COLLATE NOCASE"
         ),
@@ -773,7 +773,10 @@ async function getClans(request, env) {
                     )
                 )
              ORDER BY requested_at DESC`
-        ).bind(user.id, user.id)
+        ).bind(user.id, user.id),
+        env.DB.prepare(
+            "SELECT discord_id, list_key, player_name FROM player_links"
+        )
     ]);
     const ownerByClan = new Map(
         (clansResult.results ?? []).map(clan => [
@@ -786,6 +789,13 @@ async function getClans(request, env) {
     );
     const membersByClan = new Map();
     const requestsByClan = new Map();
+    const profilesByDiscordId = new Map();
+
+    for (const link of playerLinksResult.results ?? []) {
+        const profiles = profilesByDiscordId.get(link.discord_id) ?? [];
+        profiles.push({ list: link.list_key, playerName: link.player_name });
+        profilesByDiscordId.set(link.discord_id, profiles);
+    }
 
     for (const member of membersResult.results ?? []) {
         const members = membersByClan.get(member.clan_id) ?? [];
@@ -793,7 +803,8 @@ async function getClans(request, env) {
             username: member.discord_username,
             joinedAt: member.joined_at,
             isOwner: member.discord_id === ownerByClan.get(member.clan_id),
-            isCurrentUser: member.discord_id === user.id
+            isCurrentUser: member.discord_id === user.id,
+            profiles: profilesByDiscordId.get(member.discord_id) ?? []
         });
         membersByClan.set(member.clan_id, members);
     }
@@ -826,7 +837,12 @@ async function getClans(request, env) {
         ),
         isOwner: clan.owner_discord_id === user.id,
         members: (membersByClan.get(clan.id) ?? []).map(
-            ({ username, joinedAt, isOwner }) => ({ username, joinedAt, isOwner })
+            ({ username, joinedAt, isOwner, profiles }) => ({
+                username,
+                joinedAt,
+                isOwner,
+                profiles
+            })
         ),
         requests: requestsByClan.get(clan.id) ?? []
     }));

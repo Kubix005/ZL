@@ -4,6 +4,13 @@ if (clanPanel) {
     const clanStatus = clanPanel.querySelector("#clan-status");
     const clanCreateForm = clanPanel.querySelector("#clan-create-form");
     const clanList = clanPanel.querySelector("#clan-list");
+    const clanCompareLeft = clanPanel.querySelector("#clan-compare-left");
+    const clanCompareRight = clanPanel.querySelector("#clan-compare-right");
+    const clanCompareList = clanPanel.querySelector("#clan-compare-list");
+    const clanCompareResults = clanPanel.querySelector("#clan-compare-results");
+    const clanComparisonData = new Map();
+    let comparisonClans = [];
+    let comparisonRenderId = 0;
 
     function createClanElement(tagName, text, className = "") {
         const element = document.createElement(tagName);
@@ -65,6 +72,235 @@ if (clanPanel) {
         button.className = className;
         button.addEventListener("click", action);
         return button;
+    }
+
+    function renderClanCompareOptions(clans) {
+        comparisonClans = clans;
+        const previousLeftId = clanCompareLeft.value;
+        const previousRightId = clanCompareRight.value;
+
+        [clanCompareLeft, clanCompareRight].forEach(select => {
+            select.replaceChildren();
+
+            clans.forEach(clan => {
+                const option = document.createElement("option");
+                option.value = clan.id;
+                option.textContent = clan.name;
+                select.append(option);
+            });
+
+            select.disabled = clans.length === 0;
+        });
+
+        clanCompareLeft.value = clans.some(clan => clan.id === previousLeftId)
+            ? previousLeftId
+            : clans[0]?.id ?? "";
+        clanCompareRight.value = clans.some(clan => clan.id === previousRightId)
+            ? previousRightId
+            : clans[1]?.id ?? clans[0]?.id ?? "";
+
+        renderClanComparison(clans);
+    }
+
+    async function loadClanComparisonData(listKey) {
+        if (!clanComparisonData.has(listKey)) {
+            const paths = listKey === "zcl"
+                ? ["./lists/challenge/levels.json", "./challenge-players.json"]
+                : ["./lists/zll/levels.json", "./players.json"];
+            const dataPromise = Promise.all(paths.map(path => requestClanApi(path)))
+                .then(([levels, players]) => {
+                    if (!Array.isArray(levels) || !Array.isArray(players)) {
+                        throw new Error("Dane leveli lub graczy mają nieprawidłowy format.");
+                    }
+
+                    return { levels, players };
+                })
+                .catch(error => {
+                    clanComparisonData.delete(listKey);
+                    throw error;
+                });
+            clanComparisonData.set(listKey, dataPromise);
+        }
+
+        return clanComparisonData.get(listKey);
+    }
+
+    function getClanCompletionSet(clan, listKey, players) {
+        const profiles = clan.members.flatMap(member =>
+            (member.profiles ?? []).filter(profile => profile.list === listKey)
+        );
+        const playersByName = new Map(
+            players.map(player => [String(player.Player).trim().toLowerCase(), player])
+        );
+        const completions = new Set();
+        let linkedMembersWithRecords = 0;
+
+        profiles.forEach(profile => {
+            const player = playersByName.get(profile.playerName.trim().toLowerCase());
+            if (!player) {
+                return;
+            }
+
+            linkedMembersWithRecords += 1;
+            const fields = listKey === "zcl"
+                ? ["ChallengeDemons", "Verified"]
+                : ["Demons"];
+            fields.flatMap(field => Array.isArray(player[field]) ? player[field] : [])
+                .forEach(completion => {
+                    const key = String(completion ?? "").trim().toLowerCase();
+                    if (key) {
+                        completions.add(key);
+                    }
+                });
+        });
+
+        return {
+            completions,
+            linkedMembersWithRecords,
+            memberCount: clan.memberCount
+        };
+    }
+
+    function isClanLevelCompleted(level, completions) {
+        return completions.has(String(level.id ?? "").trim().toLowerCase()) ||
+            completions.has(String(level.name ?? "").trim().toLowerCase());
+    }
+
+    function renderMissingLevels(targetClan, sourceClan, targetCompletions, sourceCompletions, levels, listKey) {
+        const section = document.createElement("section");
+        section.className = "clan-compare-difference";
+
+        const missingLevels = levels
+            .map((level, index) => ({ level, rank: index + 1 }))
+            .filter(({ level }) =>
+                isClanLevelCompleted(level, sourceCompletions) &&
+                !isClanLevelCompleted(level, targetCompletions)
+            );
+        const heading = createClanElement(
+            "h4",
+            `${targetClan.name} — levele ukończone przez ${sourceClan.name}, których brakuje temu klanowi (${missingLevels.length})`
+        );
+        section.append(heading);
+
+        if (missingLevels.length === 0) {
+            section.append(createClanElement(
+                "p",
+                `Brak leveli ukończonych tylko przez ${sourceClan.name}.`,
+                "account-empty"
+            ));
+            return section;
+        }
+
+        const levelList = document.createElement("ol");
+        levelList.className = "clan-compare-levels";
+        missingLevels.forEach(({ level, rank }) => {
+            const points = getPoints(rank, levels.length);
+            const listItem = document.createElement("li");
+            const link = document.createElement("a");
+            const levelUrl = new URL("./level.html", window.location.href);
+            levelUrl.searchParams.set("id", String(level.id ?? ""));
+            if (listKey === "zcl") {
+                levelUrl.searchParams.set("list", "zcl");
+            }
+            link.href = levelUrl.toString();
+            link.className = "clan-compare-level";
+            link.append(createClanElement("span", `#${rank}`, "clan-compare-rank"));
+
+            const details = document.createElement("span");
+            details.className = "clan-compare-level-details";
+            details.append(createClanElement(
+                "strong",
+                String(level.name ?? "Nieznany level")
+            ));
+            details.append(createClanElement(
+                "span",
+                `${points.toLocaleString("pl-PL")} ZLP`,
+                "clan-compare-points"
+            ));
+            link.append(details);
+            listItem.append(link);
+            levelList.append(listItem);
+        });
+        section.append(levelList);
+        return section;
+    }
+
+    async function renderClanComparison(clans) {
+        const renderId = ++comparisonRenderId;
+        const leftClan = clans.find(clan => clan.id === clanCompareLeft.value);
+        const rightClan = clans.find(clan => clan.id === clanCompareRight.value);
+        clanCompareResults.replaceChildren();
+
+        if (clans.length < 2) {
+            clanCompareResults.append(createClanElement(
+                "p",
+                "Do porównania potrzebne są co najmniej dwa klany.",
+                "account-empty"
+            ));
+            return;
+        }
+
+        if (!leftClan || !rightClan || leftClan.id === rightClan.id) {
+            clanCompareResults.append(createClanElement(
+                "p",
+                "Wybierz dwa różne klany.",
+                "account-empty"
+            ));
+            return;
+        }
+
+        clanCompareResults.append(createClanElement(
+            "p",
+            "Wczytywanie ukończonych leveli…",
+            "account-empty"
+        ));
+
+        try {
+            const listKey = clanCompareList.value;
+            const { levels: allLevels, players } = await loadClanComparisonData(listKey);
+            if (renderId !== comparisonRenderId) {
+                return;
+            }
+
+            const levels = allLevels.filter(level => !isLegacyLevel(level));
+            const leftProgress = getClanCompletionSet(leftClan, listKey, players);
+            const rightProgress = getClanCompletionSet(rightClan, listKey, players);
+            const leftCoverage = `${leftProgress.linkedMembersWithRecords}/${leftProgress.memberCount}`;
+            const rightCoverage = `${rightProgress.linkedMembersWithRecords}/${rightProgress.memberCount}`;
+            const coverage = createClanElement(
+                "p",
+                `Profile z wynikami: ${leftClan.name} ${leftCoverage}, ${rightClan.name} ${rightCoverage}. Członkowie bez podpiętego profilu nie są uwzględniani.`,
+                "clan-compare-coverage"
+            );
+            clanCompareResults.replaceChildren(coverage);
+            clanCompareResults.append(
+                renderMissingLevels(
+                    leftClan,
+                    rightClan,
+                    leftProgress.completions,
+                    rightProgress.completions,
+                    levels,
+                    listKey
+                ),
+                renderMissingLevels(
+                    rightClan,
+                    leftClan,
+                    rightProgress.completions,
+                    leftProgress.completions,
+                    levels,
+                    listKey
+                )
+            );
+        } catch (error) {
+            if (renderId === comparisonRenderId) {
+                clanCompareResults.replaceChildren(createClanElement(
+                    "p",
+                    `Nie udało się porównać klanów: ${error.message}`,
+                    "account-message"
+                ));
+            }
+            console.error("Could not compare clans.", error);
+        }
     }
 
     function renderJoinRequests(clan, card) {
@@ -173,6 +409,7 @@ if (clanPanel) {
             const myRequest = data.myRequest;
             const requestPending = myRequest?.status === "pending";
             clanCreateForm.hidden = Boolean(currentClan || requestPending);
+            renderClanCompareOptions(data.clans);
 
             if (currentClan) {
                 clanStatus.textContent = `Należysz do klanu ${currentClan.name}.`;
@@ -215,6 +452,12 @@ if (clanPanel) {
             console.error("Could not load clans.", error);
         }
     }
+
+    [clanCompareLeft, clanCompareRight, clanCompareList].forEach(select => {
+        select.addEventListener("change", () => {
+            renderClanComparison(comparisonClans);
+        });
+    });
 
     clanCreateForm.addEventListener("submit", async event => {
         event.preventDefault();

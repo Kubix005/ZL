@@ -187,7 +187,7 @@ function createMockD1() {
 }
 
 function createMockClanD1() {
-    const state = { clans: [], members: [], requests: [] };
+    const state = { clans: [], members: [], requests: [], links: [] };
 
     function statement(sql) {
         let parameters = [];
@@ -318,6 +318,10 @@ function createMockClanD1() {
                     "select clan_id, discord_id, discord_username, joined_at from clan_members"
                 )) {
                     return { results: state.members };
+                }
+
+                if (normalizedSql === "select discord_id, list_key, player_name from player_links") {
+                    return { results: state.links };
                 }
 
                 if (normalizedSql.includes("select clan_id from clan_members where discord_id")) {
@@ -1220,6 +1224,18 @@ test("players can create, join, leave, and disband clans", async () => {
         status: "approved"
     });
 
+    db.state.links.push(
+        {
+            discord_id: "clan-owner-id",
+            list_key: "zll",
+            player_name: "owner-player"
+        },
+        {
+            discord_id: "clan-member-id",
+            list_key: "zcl",
+            player_name: "member-player"
+        }
+    );
     const listResponse = await worker.fetch(
         new Request("https://zll.example.com/api/clans", {
             headers: { Cookie: `__Host-zl_session=${memberToken}` }
@@ -1237,8 +1253,18 @@ test("players can create, join, leave, and disband clans", async () => {
         isOwner: false,
         requests: [],
         members: [
-            { username: "clan-owner", joinedAt: db.state.members[0].joined_at, isOwner: true },
-            { username: "clan-member", joinedAt: db.state.members[1].joined_at, isOwner: false }
+            {
+                username: "clan-owner",
+                joinedAt: db.state.members[0].joined_at,
+                isOwner: true,
+                profiles: [{ list: "zll", playerName: "owner-player" }]
+            },
+            {
+                username: "clan-member",
+                joinedAt: db.state.members[1].joined_at,
+                isOwner: false,
+                profiles: [{ list: "zcl", playerName: "member-player" }]
+            }
         ]
     });
 

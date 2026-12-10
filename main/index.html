@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Wybierz jedną z list Zwariowanej Listy: ZLL lub Challenge List.">
     <title>Zwariowana Lista</title>
-    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.5">
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.6">
     <link rel="stylesheet" href="./assets/css/list-hub.css?v=1.3.5">
 </head>
 <body>
@@ -48,9 +48,36 @@
                 <button class="site-auth-button account-action" type="submit">Utwórz klan</button>
             </form>
             <div id="clan-list" class="account-list"></div>
+            <section id="clan-compare" class="clan-compare" aria-labelledby="clan-compare-title">
+                <h3 id="clan-compare-title">Porównaj klany</h3>
+                <p class="clan-compare-intro">
+                    Zobacz, które levele ukończone przez jeden klan nie zostały jeszcze ukończone przez drugi.
+                </p>
+                <div class="clan-compare-controls">
+                    <label>
+                        Klan
+                        <select id="clan-compare-left" aria-label="Pierwszy klan"></select>
+                    </label>
+                    <span aria-hidden="true">VS</span>
+                    <label>
+                        Klan
+                        <select id="clan-compare-right" aria-label="Drugi klan"></select>
+                    </label>
+                    <label class="clan-compare-list-label">
+                        Lista
+                        <select id="clan-compare-list" aria-label="Lista leveli">
+                            <option value="zll">ZLL</option>
+                            <option value="zcl">ZCL</option>
+                        </select>
+                    </label>
+                </div>
+                <div id="clan-compare-results" class="clan-compare-results" aria-live="polite">
+                    <p class="account-empty">Wczytywanie danych klanów…</p>
+                </div>
+            </section>
         </section>
     </main>
     <script src="./assets/js/shared.js?v=1.6.3"></script>
-    <script src="./assets/js/clans.js?v=1.0.0"></script>
+    <script src="./assets/js/clans.js?v=1.1.0"></script>
 </body>
 </html>
