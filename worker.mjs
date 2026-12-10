@@ -1140,6 +1140,121 @@ async function disbandClan(request, env, clanId) {
     return jsonResponse({ clanId, disbanded: true });
 }
 
+async function submitLevel(request, env) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Zaloguj się przez Discorda." }, 401);
+    }
+
+    if (
+        !validDiscordWebhook(env.DISCORD_CLAIM_WEBHOOK) ||
+        !/^\d{17,20}$/.test(env.DISCORD_OWNER_ID?.trim() ?? "")
+    ) {
+        return jsonResponse({
+            error: "Brak poprawnej konfiguracji webhooka Discorda lub ID właściciela."
+        }, 503);
+    }
+
+    let input;
+
+    try {
+        input = await request.json();
+    } catch {
+        return jsonResponse({ error: "Treść zgłoszenia musi być poprawnym JSON-em." }, 400);
+    }
+
+    const listKey = input?.list;
+    const levelId = typeof input?.levelId === "string"
+        ? input.levelId.trim()
+        : "";
+    const levelName = typeof input?.levelName === "string"
+        ? input.levelName.trim()
+        : "";
+    const notes = input?.notes == null
+        ? ""
+        : typeof input.notes === "string"
+            ? input.notes.trim()
+            : null;
+    const rawVideoUrl = typeof input?.videoUrl === "string"
+        ? input.videoUrl.trim()
+        : "";
+    let videoUrl;
+
+    try {
+        videoUrl = new URL(rawVideoUrl);
+    } catch {
+        return jsonResponse({ error: "Podaj poprawny adres HTTPS do filmu weryfikacyjnego." }, 400);
+    }
+
+    if (
+        !["zll", "zcl"].includes(listKey) ||
+        !/^\d{1,20}$/.test(levelId) ||
+        !levelName ||
+        levelName.length > 100 ||
+        !rawVideoUrl ||
+        rawVideoUrl.length > 1024 ||
+        videoUrl.toString().length > 1024 ||
+        videoUrl.protocol !== "https:" ||
+        !videoUrl.hostname ||
+        videoUrl.username ||
+        videoUrl.password ||
+        notes === null ||
+        notes.length > 500
+    ) {
+        return jsonResponse({
+            error: "Podaj listę, numeryczne ID levela, nazwę, adres HTTPS i uwagi (maks. 500 znaków)."
+        }, 400);
+    }
+
+    const ownerId = env.DISCORD_OWNER_ID.trim();
+    const listName = listKey.toUpperCase();
+    const fields = [
+        { name: "Lista", value: listName, inline: true },
+        { name: "Level ID", value: levelId, inline: true },
+        { name: "Nazwa levela", value: levelName },
+        { name: "Wideo weryfikacji", value: videoUrl.toString() },
+        { name: "Zgłaszający", value: `${user.username} (${user.id})` }
+    ];
+
+    if (notes) {
+        fields.push({ name: "Uwagi", value: notes });
+    }
+
+    const message = {
+        content: `<@${ownerId}> Nowe zgłoszenie levela do ${listName}.`,
+        embeds: [{
+            title: `Zgłoszenie levela — ${listName}`,
+            color: 0x4b9be8,
+            fields,
+            timestamp: new Date().toISOString()
+        }],
+        allowed_mentions: { parse: [], users: [ownerId] }
+    };
+    let webhookResponse;
+
+    try {
+        webhookResponse = await fetch(env.DISCORD_CLAIM_WEBHOOK, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(message)
+        });
+    } catch (error) {
+        console.error("Could not send a level submission to Discord.", error);
+        return jsonResponse({
+            error: "Nie udało się wysłać zgłoszenia do Discorda. Spróbuj ponownie."
+        }, 502);
+    }
+
+    if (!webhookResponse.ok) {
+        return jsonResponse({
+            error: "Nie udało się wysłać zgłoszenia do Discorda. Spróbuj ponownie."
+        }, 502);
+    }
+
+    return jsonResponse({ submitted: true }, 202);
+}
+
 async function getPlayerClaim(request, env) {
     const user = await getAuthenticatedUser(request, env);
 
@@ -1440,6 +1555,12 @@ export default {
             return request.method === "GET"
                 ? getAccountInfo(request, env)
                 : textResponse("Method not allowed.", 405, { Allow: "GET" });
+        }
+
+        if (url.pathname === "/api/level-submissions") {
+            return request.method === "POST"
+                ? submitLevel(request, env)
+                : textResponse("Method not allowed.", 405, { Allow: "POST" });
         }
 
         if (url.pathname === "/api/clans") {

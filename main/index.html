@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Wybierz jedną z list Zwariowanej Listy: ZLL lub Challenge List.">
     <title>Zwariowana Lista</title>
-    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.1">
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.2">
     <link rel="stylesheet" href="./assets/css/list-hub.css?v=1.3.5">
 </head>
 <body>
@@ -49,8 +49,68 @@
             </form>
             <div id="clan-list" class="account-list"></div>
         </section>
+
+        <section
+            id="level-submission-panel"
+            class="account-panel level-submission-panel"
+            aria-labelledby="level-submission-title"
+        >
+            <h2 id="level-submission-title">Zgłoś level</h2>
+            <p>Zgłoszenie trafi na Discord do ręcznej weryfikacji — samo wysłanie nie dodaje levela do listy.</p>
+            <p id="level-submission-status" class="account-message" role="status" aria-live="polite">
+                Ładowanie formularza…
+            </p>
+            <form id="level-submission-form" class="level-submission-form" hidden>
+                <label for="submission-list">Lista</label>
+                <select id="submission-list" name="list" required>
+                    <option value="zll">ZLL</option>
+                    <option value="zcl">ZCL</option>
+                </select>
+
+                <label for="submission-level-id">ID levela</label>
+                <input
+                    id="submission-level-id"
+                    name="levelId"
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]{1,20}"
+                    maxlength="20"
+                    required
+                >
+
+                <label for="submission-level-name">Nazwa levela</label>
+                <input
+                    id="submission-level-name"
+                    name="levelName"
+                    type="text"
+                    maxlength="100"
+                    required
+                >
+
+                <label for="submission-video-url">Wideo weryfikacji (HTTPS)</label>
+                <input
+                    id="submission-video-url"
+                    name="videoUrl"
+                    type="url"
+                    pattern="https://.+"
+                    maxlength="1024"
+                    required
+                >
+
+                <label for="submission-notes">Dodatkowe uwagi (opcjonalnie)</label>
+                <textarea
+                    id="submission-notes"
+                    name="notes"
+                    maxlength="500"
+                    rows="3"
+                ></textarea>
+
+                <button class="site-auth-button" type="submit">Wyślij zgłoszenie</button>
+            </form>
+        </section>
     </main>
     <script src="./assets/js/shared.js?v=1.6.1"></script>
     <script src="./assets/js/clans.js?v=1.0.0"></script>
+    <script src="./assets/js/level-submission.js?v=1.0.0"></script>
 </body>
 </html>

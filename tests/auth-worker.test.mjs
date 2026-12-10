@@ -736,6 +736,154 @@ test("only the configured owner can review player claims", async () => {
     });
 });
 
+test("authenticated level submissions send validated details to the Discord webhook", async () => {
+    const token = await createSessionToken(
+        { id: "player-discord-id", username: "level-player" },
+        sessionSecret
+    );
+    const webhook = "https://discord.com/api/webhooks/123456789012345678/test-token";
+    const env = {
+        SESSION_SECRET: sessionSecret,
+        DISCORD_OWNER_ID: "123456789012345678",
+        DISCORD_CLAIM_WEBHOOK: webhook
+    };
+    const originalFetch = globalThis.fetch;
+    let sentMessage;
+    globalThis.fetch = async (url, options) => {
+        assert.equal(String(url), webhook);
+        assert.equal(options.method, "POST");
+        sentMessage = JSON.parse(options.body);
+        return new Response(null, { status: 204 });
+    };
+
+    try {
+        const response = await worker.fetch(
+            new Request("https://zll.example.com/api/level-submissions", {
+                method: "POST",
+                headers: {
+                    Cookie: `__Host-zl_session=${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    list: "zcl",
+                    levelId: "123456",
+                    levelName: "Example level",
+                    videoUrl: "https://youtu.be/example",
+                    notes: "Verified completion"
+                })
+            }),
+            env
+        );
+
+        assert.equal(response.status, 202);
+        assert.deepEqual(await response.json(), { submitted: true });
+        assert.deepEqual(sentMessage.allowed_mentions, {
+            parse: [],
+            users: ["123456789012345678"]
+        });
+        assert.equal(sentMessage.embeds[0].fields[0].value, "ZCL");
+        assert.equal(sentMessage.embeds[0].fields[1].value, "123456");
+        assert.equal(sentMessage.embeds[0].fields[2].value, "Example level");
+        assert.equal(sentMessage.embeds[0].fields[3].value, "https://youtu.be/example");
+        assert.equal(
+            sentMessage.embeds[0].fields[4].value,
+            "level-player (player-discord-id)"
+        );
+        assert.equal(sentMessage.embeds[0].fields[5].value, "Verified completion");
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
+test("level submissions require login and reject non-HTTPS video URLs", async () => {
+    const token = await createSessionToken(
+        { id: "player-discord-id", username: "level-player" },
+        sessionSecret
+    );
+    const env = {
+        SESSION_SECRET: sessionSecret,
+        DISCORD_OWNER_ID: "123456789012345678",
+        DISCORD_CLAIM_WEBHOOK:
+            "https://discord.com/api/webhooks/123456789012345678/test-token"
+    };
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => {
+        throw new Error("Webhook should not be called for invalid submissions.");
+    };
+
+    try {
+        const unauthenticatedResponse = await worker.fetch(
+            new Request("https://zll.example.com/api/level-submissions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({})
+            }),
+            env
+        );
+        assert.equal(unauthenticatedResponse.status, 401);
+
+        const invalidResponse = await worker.fetch(
+            new Request("https://zll.example.com/api/level-submissions", {
+                method: "POST",
+                headers: {
+                    Cookie: `__Host-zl_session=${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    list: "zll",
+                    levelId: "123456",
+                    levelName: "Example level",
+                    videoUrl: "http://example.com/video"
+                })
+            }),
+            env
+        );
+        assert.equal(invalidResponse.status, 400);
+        assert.match((await invalidResponse.json()).error, /HTTPS/);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
+test("level submissions report webhook delivery failures", async () => {
+    const token = await createSessionToken(
+        { id: "player-discord-id", username: "level-player" },
+        sessionSecret
+    );
+    const env = {
+        SESSION_SECRET: sessionSecret,
+        DISCORD_OWNER_ID: "123456789012345678",
+        DISCORD_CLAIM_WEBHOOK:
+            "https://discord.com/api/webhooks/123456789012345678/test-token"
+    };
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response(null, { status: 503 });
+
+    try {
+        const response = await worker.fetch(
+            new Request("https://zll.example.com/api/level-submissions", {
+                method: "POST",
+                headers: {
+                    Cookie: `__Host-zl_session=${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    list: "zll",
+                    levelId: "123456",
+                    levelName: "Example level",
+                    videoUrl: "https://youtu.be/example"
+                })
+            }),
+            env
+        );
+
+        assert.equal(response.status, 502);
+        assert.match((await response.json()).error, /Discord/);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
 test("owner approval links the existing player record to the Discord account", async () => {
     const db = createMockD1();
     const playerToken = await createSessionToken(
