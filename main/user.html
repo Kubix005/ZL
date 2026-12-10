@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Profil użytkownika Discord Zwariowanej Listy.">
     <title>Profil użytkownika — Zwariowana Lista</title>
-    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.5">
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.7">
 </head>
 <body>
     <header id="hejder">
@@ -13,14 +13,33 @@
     </header>
 
     <main class="account-page discord-user-page">
-        <h1>Profil użytkownika</h1>
+        <div class="discord-user-heading">
+            <h1 id="discord-user-name">Profil użytkownika</h1>
+            <span id="discord-user-verified" class="discord-verified-badge" hidden>
+                Zweryfikowany przez Discorda
+            </span>
+            <a
+                id="discord-user-external-link"
+                class="site-auth-button"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+            >Otwórz profil Discord</a>
+        </div>
         <p id="discord-user-status" class="account-message" role="status" aria-live="polite">
             Wczytywanie profilu…
         </p>
-        <section id="discord-user-profile" class="account-panel" hidden></section>
+        <section id="discord-user-profile" class="account-panel" aria-labelledby="discord-user-profiles-title" hidden>
+            <h2 id="discord-user-profiles-title">Powiązane profile gracza</h2>
+            <p id="discord-user-no-profiles" class="account-empty" hidden>
+                Nie powiązano jeszcze profilu z listą.
+                <a href="./account.html">Połącz profil na stronie konta.</a>
+            </p>
+            <ul id="discord-user-profiles-list" class="discord-user-profiles"></ul>
+        </section>
     </main>
 
     <script src="./assets/js/shared.js?v=1.6.3"></script>
-    <script src="./assets/js/user-profile.js?v=1.0.0"></script>
+    <script src="./assets/js/user-profile.js?v=1.0.2"></script>
 </body>
 </html>

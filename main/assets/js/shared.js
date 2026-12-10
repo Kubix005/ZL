@@ -338,6 +338,11 @@ async function initializeDiscordAuth() {
         accountLink.href = "/account.html";
         accountLink.textContent = "Twoje konto";
 
+        const profileLink = document.createElement("a");
+        profileLink.className = "site-auth-button";
+        profileLink.href = `/user.html?${new URLSearchParams({ id: data.user.id })}`;
+        profileLink.textContent = "Profil";
+
         const identity = document.createElement("span");
         identity.className = "site-auth-identity";
         identity.textContent =
@@ -367,7 +372,7 @@ async function initializeDiscordAuth() {
             }
         });
 
-        controls.append(accountLink, identity, logoutButton);
+        controls.append(accountLink, profileLink, identity, logoutButton);
     } catch (error) {
         controls.textContent = "Logowanie niedostępne";
         console.error("Could not load the Discord login status.", error);

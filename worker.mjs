@@ -707,9 +707,25 @@ async function getPublicDiscordUsers(env) {
     });
 }
 
-async function getPublicDiscordUser(env, discordId) {
+async function getPublicDiscordUser(request, env, discordId) {
     if (!/^\d{17,20}$/.test(discordId)) {
         return jsonResponse({ error: "Invalid Discord user ID." }, 400);
+    }
+
+    const authenticatedUser = await getAuthenticatedUser(request, env);
+
+    if (authenticatedUser?.id === discordId) {
+        const linkedUser = env.DB
+            ? (await getVerifiedDiscordUsers(env, discordId))[0]
+            : null;
+
+        return jsonResponse({
+            user: {
+                id: discordId,
+                username: authenticatedUser.username,
+                profiles: linkedUser?.profiles ?? []
+            }
+        });
     }
 
     if (!env.DB) {
@@ -1656,7 +1672,7 @@ export default {
 
         if (publicDiscordUserMatch) {
             return request.method === "GET"
-                ? getPublicDiscordUser(env, publicDiscordUserMatch[1])
+                ? getPublicDiscordUser(request, env, publicDiscordUserMatch[1])
                 : textResponse("Method not allowed.", 405, { Allow: "GET" });
         }
 

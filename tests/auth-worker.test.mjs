@@ -849,6 +849,29 @@ test("public Discord user directory groups verified player links and serves prof
     assert.equal(invalidIdResponse.status, 400);
 });
 
+test("an authenticated user can open their own Discord profile before linking a player", async () => {
+    const userId = "345678901234567890";
+    const token = await createSessionToken(
+        { id: userId, username: "not-linked-yet" },
+        sessionSecret
+    );
+    const response = await worker.fetch(
+        new Request(`https://zll.example.com/api/users/${userId}`, {
+            headers: { Cookie: `__Host-zl_session=${token}` }
+        }),
+        { SESSION_SECRET: sessionSecret }
+    );
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+        user: {
+            id: userId,
+            username: "not-linked-yet",
+            profiles: []
+        }
+    });
+});
+
 test("authenticated level submissions send validated details to the Discord webhook", async () => {
     const token = await createSessionToken(
         { id: "player-discord-id", username: "level-player" },

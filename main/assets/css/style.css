@@ -181,6 +181,7 @@ body::before {
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 10px;
     font: 14px Arial, sans-serif;
 }
@@ -490,6 +491,14 @@ body::before {
 
 .discord-user-page .discord-user-profiles {
     margin-top: 10px;
+}
+
+.discord-user-page {
+    width: min(1120px, 94%);
+}
+
+.discord-user-page [hidden] {
+    display: none;
 }
 
 .account-clan-members {
@@ -3099,6 +3108,10 @@ body.compare-body .catch-up-rank {
 .leaderboard-player-name-verified,
 .leaderboard-player-name-verified:hover {
     color: #83f2a6;
+}
+
+.leaderboard-player-name-verified:hover {
+    color: #b7ffd0;
 }
 
 .discord-verified-marker {
