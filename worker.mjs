@@ -594,6 +594,14 @@ async function updateGitHubPlayerFile(env, listKey, discordUser, linkedPlayerNam
             }
         } else {
             const username = discordUser.username.trim();
+            const exactNameRecord = records.find(record =>
+                record.Player.trim().toLowerCase() === username.toLowerCase()
+            );
+
+            if (exactNameRecord) {
+                return null;
+            }
+
             const hasNameCollision = records.some(record =>
                 normalizedName(record.Player) === normalizedName(username)
             );
@@ -666,29 +674,34 @@ async function ensureDiscordPlayerProfiles(discordUser, env) {
             discordUser,
             linkedNames.get(listKey)
         );
-        profiles.push({ listKey, playerName });
+
+        if (playerName) {
+            profiles.push({ listKey, playerName });
+        }
     }
 
-    const linkedAt = Date.now();
-    await env.DB.batch(profiles.map(({ listKey, playerName }) =>
-        env.DB.prepare(
-            `INSERT OR IGNORE INTO player_links
-                (list_key, player_name, discord_id, linked_at, linked_by)
-             VALUES (?, ?, ?, ?, ?)`
-        ).bind(listKey, playerName, discordUser.id, linkedAt, discordUser.id)
-    ));
+    if (profiles.length > 0) {
+        const linkedAt = Date.now();
+        await env.DB.batch(profiles.map(({ listKey, playerName }) =>
+            env.DB.prepare(
+                `INSERT OR IGNORE INTO player_links
+                    (list_key, player_name, discord_id, linked_at, linked_by)
+                 VALUES (?, ?, ?, ?, ?)`
+            ).bind(listKey, playerName, discordUser.id, linkedAt, discordUser.id)
+        ));
 
-    const verifiedLinks = await env.DB.prepare(
-        "SELECT list_key, player_name FROM player_links WHERE discord_id = ?"
-    ).bind(discordUser.id).all();
-    const linkedNamesByList = new Map(
-        (verifiedLinks.results ?? []).map(link => [link.list_key, link.player_name])
-    );
+        const verifiedLinks = await env.DB.prepare(
+            "SELECT list_key, player_name FROM player_links WHERE discord_id = ?"
+        ).bind(discordUser.id).all();
+        const linkedNamesByList = new Map(
+            (verifiedLinks.results ?? []).map(link => [link.list_key, link.player_name])
+        );
 
-    if (profiles.some(profile =>
-        linkedNamesByList.get(profile.listKey) !== profile.playerName
-    )) {
-        throw new Error("Could not link the generated player profiles to Discord.");
+        if (profiles.some(profile =>
+            linkedNamesByList.get(profile.listKey) !== profile.playerName
+        )) {
+            throw new Error("Could not link the generated player profiles to Discord.");
+        }
     }
 }
 

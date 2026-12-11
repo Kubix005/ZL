@@ -5,7 +5,7 @@ Zwariowana Lista
 
 Autoryzację obsługuje Cloudflare Worker z pliku `worker.mjs`; statyczne pliki nadal są serwowane z katalogu `main`. Worker używa OAuth2 Discorda ze scope `identify` i nie zapisuje tokenu Discorda w przeglądarce. Sesja jest podpisanym cookie HttpOnly, Secure i SameSite=Lax ważnym przez 7 dni.
 
-Przy pierwszym logowaniu Worker automatycznie dopisuje profil użytkownika do `players.json` i `challenge-players.json`, a następnie łączy oba wpisy z Discord ID w D1. Nowy profil ma puste listy ukończeń, więc nie przejmuje istniejących wyników. Jeśli username jest już zajęty na danej liście, do nazwy nowego profilu dodawane jest Discord ID. Kolejne logowania nie tworzą duplikatów. Zmiany plików są zapisywane jako commity na gałęzi skonfigurowanej w Cloudflare.
+Przy pierwszym logowaniu Worker automatycznie dopisuje profil użytkownika do `players.json` i `challenge-players.json`, a następnie łączy wpisy z Discord ID w D1. Nowy profil ma puste listy ukończeń, więc nie przejmuje istniejących wyników. Jeśli dokładny username jest już niepowiązanym profilem, Worker go nie przejmuje ani nie tworzy duplikatu; użytkownik może zgłosić profil na stronie konta, a właściciel zatwierdzi powiązanie. Przy kolizji jedynie po normalizacji nazwy tworzony jest profil z dopisanym Discord ID. Kolejne logowania nie tworzą duplikatów. Zmiany plików są zapisywane jako commity na gałęzi skonfigurowanej w Cloudflare.
 
 Role są przypisywane po niezmiennym Discord ID:
 

@@ -794,12 +794,7 @@ test("Discord callback creates a session and the API resolves its configured rol
         assert.match(setCookie, /__Host-zl_oauth_state=; Path=\/; HttpOnly; Secure/);
         assert.ok(sessionToken);
         assert.deepEqual(githubFiles.get("main/players.json"), [
-            { Player: "site-owner", Demons: ["Existing Result"] },
-            {
-                Player: "site-owner (owner-discord-id)",
-                Demons: [],
-                DiscordId: "owner-discord-id"
-            }
+            { Player: "site-owner", Demons: ["Existing Result"] }
         ]);
         assert.deepEqual(githubFiles.get("main/challenge-players.json"), [
             {
@@ -814,10 +809,7 @@ test("Discord callback creates a session and the API resolves its configured rol
             db.state.links.map(({ list_key, player_name, discord_id }) =>
                 [list_key, player_name, discord_id]
             ),
-            [
-                ["zll", "site-owner (owner-discord-id)", "owner-discord-id"],
-                ["zcl", "site-owner", "owner-discord-id"]
-            ]
+            [["zcl", "site-owner", "owner-discord-id"]]
         );
 
         const secondCallbackResponse = await worker.fetch(
@@ -829,8 +821,8 @@ test("Discord callback creates a session and the API resolves its configured rol
         );
 
         assert.equal(secondCallbackResponse.status, 302);
-        assert.equal(githubWriteCount.value, 2);
-        assert.equal(db.state.links.length, 2);
+        assert.equal(githubWriteCount.value, 1);
+        assert.equal(db.state.links.length, 1);
 
         const apiResponse = await worker.fetch(
             new Request("https://zll.example.com/api/me", {
@@ -850,7 +842,8 @@ test("Discord callback creates a session and the API resolves its configured rol
             }
         });
 
-        githubFiles.get("main/players.json")[1].Demons.push("New Result");
+        githubFiles.get("main/challenge-players.json")[0]
+            .ChallengeDemons.push("New Result");
         const accountResponse = await worker.fetch(
             new Request("https://zll.example.com/api/account", {
                 headers: { Cookie: `__Host-zl_session=${sessionToken}` }
@@ -863,10 +856,13 @@ test("Discord callback creates a session and the API resolves its configured rol
             accountData.links.map(({ list, playerName, completions }) =>
                 [list, playerName, completions]
             ),
-            [
-                ["zll", "site-owner (owner-discord-id)", ["New Result"]],
-                ["zcl", "site-owner", []]
-            ]
+            [["zcl", "site-owner", ["New Result"]]]
+        );
+        assert.deepEqual(
+            accountData.suggestions.zll.map(({ playerName, matchType }) =>
+                [playerName, matchType]
+            ),
+            [["site-owner", "exact"]]
         );
 
     } finally {
