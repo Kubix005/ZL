@@ -467,5 +467,12 @@
     "Verified": [],
     "Built": [
     ]
+  },
+  {
+    "Player": "pumbcia2.0",
+    "ChallengeDemons": [],
+    "Verified": ["Franenek Cube Trials"],
+    "Built": ["Franenek Cube Trials"
+    ]
   }
 ]
