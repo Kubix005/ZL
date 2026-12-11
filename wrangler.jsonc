@@ -11,7 +11,9 @@
 		]
 	},
 	"vars": {
-		"DISCORD_REDIRECT_URI": "https://zll.zwariowanalista.workers.dev/auth/discord/callback"
+		"DISCORD_REDIRECT_URI": "https://zll.zwariowanalista.workers.dev/auth/discord/callback",
+		"GITHUB_REPOSITORY": "Kubix005/ZL",
+		"GITHUB_BRANCH": "main"
 	},
 	"d1_databases": [
 		{

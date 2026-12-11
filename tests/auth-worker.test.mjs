@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
     createSessionToken,
+    findPlayerRecord,
     findPlayerSuggestions,
     readSessionToken,
     roleForDiscordId
@@ -9,6 +10,25 @@ import {
 import worker from "../worker.mjs";
 
 const sessionSecret = "test-session-secret-with-at-least-32-characters";
+
+test("player record matching ignores casing, spacing, and punctuation", () => {
+    const record = {
+        Player: "  Ludwiczek ",
+        Demons: ["New Result"]
+    };
+
+    assert.equal(findPlayerRecord([record], "ludwiczek"), record);
+    assert.equal(findPlayerRecord([record], "L-U-D-W-I-C-Z-E-K"), record);
+    assert.equal(findPlayerRecord([record], "Other Player"), null);
+
+    const similarNames = [
+        { Player: "A-B" },
+        { Player: "AB" }
+    ];
+
+    assert.equal(findPlayerRecord(similarNames, "A-B"), similarNames[0]);
+    assert.equal(findPlayerRecord(similarNames, "A B"), null);
+});
 
 function createMockD1() {
     const state = { claims: [], links: [] };
@@ -54,6 +74,14 @@ function createMockD1() {
                 throw new Error(`Unexpected D1 first query: ${normalizedSql}`);
             },
             async all() {
+                if (normalizedSql === "select list_key, player_name from player_links where discord_id = ?") {
+                    return {
+                        results: state.links
+                            .filter(link => link.discord_id === parameters[0])
+                            .map(({ list_key, player_name }) => ({ list_key, player_name }))
+                    };
+                }
+
                 if (normalizedSql.includes("select list_key, player_name, linked_at from player_links where discord_id")) {
                     return {
                         results: state.links.filter(link => link.discord_id === parameters[0])
@@ -133,26 +161,48 @@ function createMockD1() {
 
             for (const item of statements) {
                 if (item.sql.startsWith("insert or ignore into player_links")) {
-                    const [linkedAt, linkedBy, claimId] = item.values;
-                    const claim = state.claims.find(candidate =>
-                        candidate.id === claimId && candidate.status === "pending"
-                    );
-                    const conflict = claim && state.links.some(link =>
-                        link.list_key === claim.list_key &&
-                        (
-                            link.player_name.toLowerCase() === claim.player_name.toLowerCase() ||
-                            link.discord_id === claim.discord_id
-                        )
-                    );
+                    if (item.sql.includes(" values (")) {
+                        const [listKey, playerName, discordId, linkedAt, linkedBy] =
+                            item.values;
+                        const conflict = state.links.some(link =>
+                            link.list_key === listKey &&
+                            (
+                                link.player_name.toLowerCase() === playerName.toLowerCase() ||
+                                link.discord_id === discordId
+                            )
+                        );
 
-                    if (claim && !conflict) {
-                        state.links.push({
-                            list_key: claim.list_key,
-                            player_name: claim.player_name,
-                            discord_id: claim.discord_id,
-                            linked_at: linkedAt,
-                            linked_by: linkedBy
-                        });
+                        if (!conflict) {
+                            state.links.push({
+                                list_key: listKey,
+                                player_name: playerName,
+                                discord_id: discordId,
+                                linked_at: linkedAt,
+                                linked_by: linkedBy
+                            });
+                        }
+                    } else {
+                        const [linkedAt, linkedBy, claimId] = item.values;
+                        const claim = state.claims.find(candidate =>
+                            candidate.id === claimId && candidate.status === "pending"
+                        );
+                        const conflict = claim && state.links.some(link =>
+                            link.list_key === claim.list_key &&
+                            (
+                                link.player_name.toLowerCase() === claim.player_name.toLowerCase() ||
+                                link.discord_id === claim.discord_id
+                            )
+                        );
+
+                        if (claim && !conflict) {
+                            state.links.push({
+                                list_key: claim.list_key,
+                                player_name: claim.player_name,
+                                discord_id: claim.discord_id,
+                                linked_at: linkedAt,
+                                linked_by: linkedBy
+                            });
+                        }
                     }
 
                     results.push({ success: true });
@@ -661,23 +711,68 @@ test("Discord callback rejects a missing or mismatched OAuth state", async () =>
 });
 
 test("Discord callback creates a session and the API resolves its configured role", async () => {
+    const db = createMockD1();
+    const githubFiles = new Map([
+        ["main/players.json", [{ Player: "site-owner", Demons: ["Existing Result"] }]],
+        ["main/challenge-players.json", []]
+    ]);
+    const githubWriteCount = { value: 0 };
     const env = {
         DISCORD_CLIENT_ID: "discord-client-id",
         DISCORD_CLIENT_SECRET: "discord-client-secret",
         DISCORD_REDIRECT_URI: "https://zll.example.com/auth/discord/callback",
         SESSION_SECRET: sessionSecret,
-        DISCORD_OWNER_ID: "owner-discord-id"
+        DISCORD_OWNER_ID: "owner-discord-id",
+        GITHUB_TOKEN: "github-test-token",
+        GITHUB_REPOSITORY: "Kubix005/ZL",
+        GITHUB_BRANCH: "main",
+        DB: db,
+        ASSETS: {
+            fetch: async request => {
+                const filePath = new URL(request.url).pathname.endsWith("/players.json")
+                    ? "main/players.json"
+                    : "main/challenge-players.json";
+                return Response.json(githubFiles.get(filePath));
+            }
+        }
     };
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async url => {
-        if (String(url) === "https://discord.com/api/oauth2/token") {
+    globalThis.fetch = async (url, options = {}) => {
+        const requestUrl = new URL(String(url));
+
+        if (requestUrl.href === "https://discord.com/api/oauth2/token") {
             return Response.json({ access_token: "discord-access-token" });
         }
 
-        if (String(url) === "https://discord.com/api/v10/users/@me") {
+        if (requestUrl.href === "https://discord.com/api/v10/users/@me") {
             return Response.json({
                 id: "owner-discord-id",
                 username: "site-owner"
+            });
+        }
+
+        if (requestUrl.hostname === "api.github.com") {
+            const filePath = requestUrl.pathname.split("/contents/")[1];
+
+            if (options.method === "PUT") {
+                const body = JSON.parse(options.body);
+                githubFiles.set(
+                    filePath,
+                    JSON.parse(Buffer.from(body.content, "base64").toString("utf8"))
+                );
+                githubWriteCount.value += 1;
+                return Response.json({ content: { path: filePath } });
+            }
+
+            const records = githubFiles.get(filePath);
+
+            if (!records) {
+                return Response.json({ message: "Not Found" }, { status: 404 });
+            }
+
+            return Response.json({
+                sha: `sha-${filePath}`,
+                content: Buffer.from(JSON.stringify(records), "utf8").toString("base64")
             });
         }
 
@@ -698,6 +793,44 @@ test("Discord callback creates a session and the API resolves its configured rol
         assert.equal(callbackResponse.status, 302);
         assert.match(setCookie, /__Host-zl_oauth_state=; Path=\/; HttpOnly; Secure/);
         assert.ok(sessionToken);
+        assert.deepEqual(githubFiles.get("main/players.json"), [
+            { Player: "site-owner", Demons: ["Existing Result"] },
+            {
+                Player: "site-owner (owner-discord-id)",
+                Demons: [],
+                DiscordId: "owner-discord-id"
+            }
+        ]);
+        assert.deepEqual(githubFiles.get("main/challenge-players.json"), [
+            {
+                Player: "site-owner",
+                ChallengeDemons: [],
+                Verified: [],
+                Built: [],
+                DiscordId: "owner-discord-id"
+            }
+        ]);
+        assert.deepEqual(
+            db.state.links.map(({ list_key, player_name, discord_id }) =>
+                [list_key, player_name, discord_id]
+            ),
+            [
+                ["zll", "site-owner (owner-discord-id)", "owner-discord-id"],
+                ["zcl", "site-owner", "owner-discord-id"]
+            ]
+        );
+
+        const secondCallbackResponse = await worker.fetch(
+            new Request(
+                "https://zll.example.com/auth/discord/callback?code=valid&state=state-123",
+                { headers: { Cookie: "__Host-zl_oauth_state=state-123" } }
+            ),
+            env
+        );
+
+        assert.equal(secondCallbackResponse.status, 302);
+        assert.equal(githubWriteCount.value, 2);
+        assert.equal(db.state.links.length, 2);
 
         const apiResponse = await worker.fetch(
             new Request("https://zll.example.com/api/me", {
@@ -716,6 +849,25 @@ test("Discord callback creates a session and the API resolves its configured rol
                 role: "owner"
             }
         });
+
+        githubFiles.get("main/players.json")[1].Demons.push("New Result");
+        const accountResponse = await worker.fetch(
+            new Request("https://zll.example.com/api/account", {
+                headers: { Cookie: `__Host-zl_session=${sessionToken}` }
+            }),
+            env
+        );
+        const accountData = await accountResponse.json();
+
+        assert.deepEqual(
+            accountData.links.map(({ list, playerName, completions }) =>
+                [list, playerName, completions]
+            ),
+            [
+                ["zll", "site-owner (owner-discord-id)", ["New Result"]],
+                ["zcl", "site-owner", []]
+            ]
+        );
 
     } finally {
         globalThis.fetch = originalFetch;

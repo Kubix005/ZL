@@ -5,6 +5,8 @@ Zwariowana Lista
 
 Autoryzację obsługuje Cloudflare Worker z pliku `worker.mjs`; statyczne pliki nadal są serwowane z katalogu `main`. Worker używa OAuth2 Discorda ze scope `identify` i nie zapisuje tokenu Discorda w przeglądarce. Sesja jest podpisanym cookie HttpOnly, Secure i SameSite=Lax ważnym przez 7 dni.
 
+Przy pierwszym logowaniu Worker automatycznie dopisuje profil użytkownika do `players.json` i `challenge-players.json`, a następnie łączy oba wpisy z Discord ID w D1. Nowy profil ma puste listy ukończeń, więc nie przejmuje istniejących wyników. Jeśli username jest już zajęty na danej liście, do nazwy nowego profilu dodawane jest Discord ID. Kolejne logowania nie tworzą duplikatów. Zmiany plików są zapisywane jako commity na gałęzi skonfigurowanej w Cloudflare.
+
 Role są przypisywane po niezmiennym Discord ID:
 
 - `user` — zwykły użytkownik,
@@ -54,13 +56,14 @@ Do skonfigurowania ról użyj sekretów Cloudflare Worker `DISCORD_OWNER_ID` ora
    npx wrangler secret put SESSION_SECRET
    npx wrangler secret put DISCORD_OWNER_ID
    npx wrangler secret put DISCORD_CLAIM_WEBHOOK
+   npx wrangler secret put GITHUB_TOKEN
    ```
 
-   `SESSION_SECRET` powinien być losowym ciągiem co najmniej 32 znaków. Nie umieszczaj sekretów w repozytorium.
+   `SESSION_SECRET` powinien być losowym ciągiem co najmniej 32 znaków. `GITHUB_TOKEN` powinien być tokenem fine-grained ograniczonym do tego repozytorium z uprawnieniem **Contents: Read and write**. Nie umieszczaj sekretów w repozytorium.
 4. Opcjonalnie ustaw `DISCORD_ADMIN_IDS` jako sekret poleceniem `npx wrangler secret put DISCORD_ADMIN_IDS`. Do konfiguracji ról potrzebne są Discord ID, a nie nazwy użytkowników.
 5. Wdróż Worker z katalogu głównego repozytorium poleceniem `npx wrangler deploy`.
 
-`DISCORD_REDIRECT_URI` i wskazanie folderu statycznej strony są w `wrangler.jsonc`. Logowanie wymaga sekretów OAuth Discorda; łączenie profili wymaga dodatkowo bindingu D1, zastosowanej migracji, ID właściciela i webhooka Discorda.
+`DISCORD_REDIRECT_URI`, `GITHUB_REPOSITORY`, `GITHUB_BRANCH` i wskazanie folderu statycznej strony są w `wrangler.jsonc`. Logowanie wymaga sekretów OAuth Discorda, bindingu D1 z zastosowaną migracją oraz tokenu GitHub do automatycznego tworzenia profili; zgłoszenia i powiadomienia wymagają dodatkowo ID właściciela i webhooka Discorda.
 
 ## Struktura list
 

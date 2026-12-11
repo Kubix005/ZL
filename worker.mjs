@@ -366,6 +366,17 @@ async function finishDiscordLogin(request, env) {
         );
     }
 
+    try {
+        await ensureDiscordPlayerProfiles(user, env);
+    } catch (error) {
+        console.error("Could not create Discord player profiles.", error);
+        return textResponse(
+            error.message || "Could not create Discord player profiles. Please try again.",
+            503,
+            clearStateHeader()
+        );
+    }
+
     const token = await createSessionToken(user, env.SESSION_SECRET);
 
     const headers = new Headers({
@@ -435,6 +446,275 @@ function normalizedName(value) {
         .normalize("NFKC")
         .toLowerCase()
         .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+function requiredPlayerProfileSettings(env) {
+    const missing = [
+        "GITHUB_TOKEN",
+        "GITHUB_REPOSITORY",
+        "GITHUB_BRANCH"
+    ].filter(name => !env[name]);
+
+    if (missing.length > 0) {
+        throw new Error(
+            `Missing Cloudflare configuration for automatic player profiles: ${missing.join(", ")}.`
+        );
+    }
+
+    if (!env.DB) {
+        throw new Error("The D1 database is required for automatic player profiles.");
+    }
+
+    if (!/^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPOSITORY)) {
+        throw new Error("GITHUB_REPOSITORY must use the owner/repository format.");
+    }
+}
+
+function githubApiHeaders(env) {
+    return {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        "User-Agent": "ZwariowanaLista-Worker",
+        "X-GitHub-Api-Version": "2022-11-28"
+    };
+}
+
+function encodeBase64(value) {
+    const bytes = encoder.encode(value);
+    let binary = "";
+
+    for (const byte of bytes) {
+        binary += String.fromCharCode(byte);
+    }
+
+    return btoa(binary);
+}
+
+function decodeBase64(value) {
+    const binary = atob(value.replace(/\s/g, ""));
+    const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+}
+
+function newPlayerRecord(listKey, playerName, discordId) {
+    if (listKey === "zll") {
+        return {
+            Player: playerName,
+            Demons: [],
+            DiscordId: discordId
+        };
+    }
+
+    return {
+        Player: playerName,
+        ChallengeDemons: [],
+        Verified: [],
+        Built: [],
+        DiscordId: discordId
+    };
+}
+
+async function updateGitHubPlayerFile(env, listKey, discordUser, linkedPlayerName) {
+    const filePath = `main${PLAYER_LISTS[listKey].file}`;
+    const fileUrl = new URL(
+        `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/contents/${filePath}`
+    );
+    fileUrl.searchParams.set("ref", env.GITHUB_BRANCH);
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        const fileResponse = await fetch(fileUrl, {
+            headers: githubApiHeaders(env)
+        });
+
+        if (!fileResponse.ok) {
+            throw new Error(
+                `Could not read ${filePath} from GitHub (${fileResponse.status}).`
+            );
+        }
+
+        const fileData = await fileResponse.json();
+
+        if (
+            typeof fileData.sha !== "string" ||
+            typeof fileData.content !== "string"
+        ) {
+            throw new Error(`GitHub returned invalid content for ${filePath}.`);
+        }
+
+        let records;
+
+        try {
+            records = JSON.parse(decodeBase64(fileData.content));
+        } catch {
+            throw new Error(`${filePath} does not contain valid JSON.`);
+        }
+
+        if (
+            !Array.isArray(records) ||
+            records.some(record =>
+                !record ||
+                typeof record !== "object" ||
+                typeof record.Player !== "string"
+            )
+        ) {
+            throw new Error(`${filePath} does not contain a valid player list.`);
+        }
+
+        const discordRecord = records.find(record => record.DiscordId === discordUser.id);
+
+        if (discordRecord) {
+            if (
+                linkedPlayerName &&
+                normalizedName(discordRecord.Player) !== normalizedName(linkedPlayerName)
+            ) {
+                throw new Error(
+                    `The linked player "${linkedPlayerName}" conflicts with its Discord profile in ${filePath}.`
+                );
+            }
+
+            return linkedPlayerName ?? discordRecord.Player;
+        }
+
+        let profileName = linkedPlayerName;
+
+        if (profileName) {
+            const linkedRecord = findPlayerRecord(records, profileName);
+
+            if (linkedRecord) {
+                if (
+                    linkedRecord.DiscordId &&
+                    linkedRecord.DiscordId !== discordUser.id
+                ) {
+                    throw new Error(
+                        `The linked player "${profileName}" has a conflicting Discord account in ${filePath}.`
+                    );
+                }
+
+                linkedRecord.DiscordId = discordUser.id;
+            }
+        } else {
+            const username = discordUser.username.trim();
+            const hasNameCollision = records.some(record =>
+                normalizedName(record.Player) === normalizedName(username)
+            );
+
+            profileName = hasNameCollision
+                ? `${username} (${discordUser.id})`
+                : username;
+
+            let duplicateSuffix = 2;
+
+            while (records.some(record =>
+                normalizedName(record.Player) === normalizedName(profileName)
+            )) {
+                profileName = `${username} (${discordUser.id}) ${duplicateSuffix}`;
+                duplicateSuffix += 1;
+            }
+        }
+
+        if (!profileName || profileName.length > 100) {
+            throw new Error("The Discord username cannot be used as a player name.");
+        }
+
+        if (!records.some(record => record.DiscordId === discordUser.id)) {
+            records.push(newPlayerRecord(listKey, profileName, discordUser.id));
+        }
+
+        const updateResponse = await fetch(fileUrl, {
+            method: "PUT",
+            headers: {
+                ...githubApiHeaders(env),
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: `Create Discord player profile for ${discordUser.username}`,
+                content: encodeBase64(`${JSON.stringify(records, null, 2)}\n`),
+                sha: fileData.sha,
+                branch: env.GITHUB_BRANCH
+            })
+        });
+
+        if (updateResponse.ok) {
+            return profileName;
+        }
+
+        if (updateResponse.status !== 409 && updateResponse.status !== 422) {
+            throw new Error(
+                `Could not update ${filePath} on GitHub (${updateResponse.status}).`
+            );
+        }
+    }
+
+    throw new Error("Player files changed repeatedly. Please try logging in again.");
+}
+
+async function ensureDiscordPlayerProfiles(discordUser, env) {
+    requiredPlayerProfileSettings(env);
+
+    const linkedResult = await env.DB.prepare(
+        "SELECT list_key, player_name FROM player_links WHERE discord_id = ?"
+    ).bind(discordUser.id).all();
+    const linkedNames = new Map(
+        (linkedResult.results ?? []).map(link => [link.list_key, link.player_name])
+    );
+    const profiles = [];
+
+    for (const listKey of Object.keys(PLAYER_LISTS)) {
+        const playerName = await updateGitHubPlayerFile(
+            env,
+            listKey,
+            discordUser,
+            linkedNames.get(listKey)
+        );
+        profiles.push({ listKey, playerName });
+    }
+
+    const linkedAt = Date.now();
+    await env.DB.batch(profiles.map(({ listKey, playerName }) =>
+        env.DB.prepare(
+            `INSERT OR IGNORE INTO player_links
+                (list_key, player_name, discord_id, linked_at, linked_by)
+             VALUES (?, ?, ?, ?, ?)`
+        ).bind(listKey, playerName, discordUser.id, linkedAt, discordUser.id)
+    ));
+
+    const verifiedLinks = await env.DB.prepare(
+        "SELECT list_key, player_name FROM player_links WHERE discord_id = ?"
+    ).bind(discordUser.id).all();
+    const linkedNamesByList = new Map(
+        (verifiedLinks.results ?? []).map(link => [link.list_key, link.player_name])
+    );
+
+    if (profiles.some(profile =>
+        linkedNamesByList.get(profile.listKey) !== profile.playerName
+    )) {
+        throw new Error("Could not link the generated player profiles to Discord.");
+    }
+}
+
+export function findPlayerRecord(records, playerName) {
+    const trimmedPlayerName = String(playerName).trim();
+    const normalizedPlayerName = normalizedName(playerName);
+
+    if (!normalizedPlayerName) {
+        return null;
+    }
+
+    const exactRecord = records.find(record =>
+        typeof record?.Player === "string" &&
+        record.Player.trim().toLowerCase() === trimmedPlayerName.toLowerCase()
+    );
+
+    if (exactRecord) {
+        return exactRecord;
+    }
+
+    const normalizedMatches = records.filter(record =>
+        typeof record?.Player === "string" &&
+        normalizedName(record.Player) === normalizedPlayerName
+    );
+
+    return normalizedMatches.length === 1 ? normalizedMatches[0] : null;
 }
 
 function editDistance(left, right) {
@@ -609,9 +889,7 @@ async function getAccountInfo(request, env) {
             : findPlayerSuggestions(records, identifiers, linkedNames);
 
         for (const link of linkedForList) {
-            const record = records.find(
-                candidate => candidate.Player === link.player_name
-            );
+                const record = findPlayerRecord(records, link.player_name);
             linkedRecords.push({
                 list: listKey,
                 playerName: link.player_name,
@@ -1433,7 +1711,7 @@ async function getPlayerClaim(request, env) {
     }
 
     const records = await readPlayerRecords(request, env, listKey);
-    const record = records.find(candidate => candidate.Player === playerName);
+    const record = findPlayerRecord(records, playerName);
 
     if (!record) {
         return jsonResponse({ error: "That player is not on the selected list." }, 404);
@@ -1593,7 +1871,7 @@ async function reviewPlayerClaim(request, env, claimId, decision) {
     if (decision === "approve") {
         const records = await readPlayerRecords(request, env, claim.list_key);
 
-        if (!records.some(record => record.Player === claim.player_name)) {
+        if (!findPlayerRecord(records, claim.player_name)) {
             return jsonResponse({
                 error: "The claimed player is no longer present in the list data."
             }, 409);
