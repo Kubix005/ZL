@@ -707,7 +707,17 @@ test("Discord callback rejects a missing or mismatched OAuth state", async () =>
     );
 
     assert.equal(response.status, 400);
-    assert.match(await response.text(), /could not be verified/);
+    assert.match(await response.text(), /state did not match/);
+
+    const missingCookieResponse = await worker.fetch(
+        new Request(
+            "https://zll.example.com/auth/discord/callback?code=unused&state=state-123"
+        ),
+        env
+    );
+
+    assert.equal(missingCookieResponse.status, 400);
+    assert.match(await missingCookieResponse.text(), /state cookie is missing/);
 });
 
 test("Discord callback creates a session and the API resolves its configured role", async () => {

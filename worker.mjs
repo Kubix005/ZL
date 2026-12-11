@@ -304,8 +304,16 @@ async function finishDiscordLogin(request, env) {
     }
 
     if (!state || !savedState || state !== savedState || !code) {
+        const errorMessage = !state
+            ? "Discord did not return an OAuth state. Start a new login attempt."
+            : !savedState
+                ? "The OAuth state cookie is missing. Start login again from the same browser and site."
+                : state !== savedState
+                    ? "The OAuth state did not match. Start a new login attempt and do not reuse an old Discord tab."
+                    : "Discord did not return an authorization code. Start a new login attempt.";
+
         return textResponse(
-            "Discord login could not be verified. Please try again.",
+            errorMessage,
             400,
             clearStateHeader()
         );
