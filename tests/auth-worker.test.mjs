@@ -74,6 +74,33 @@ function createMockD1() {
                 throw new Error(`Unexpected D1 first query: ${normalizedSql}`);
             },
             async all() {
+                if (normalizedSql.includes("select discord_id, list_key, player_name from player_links")) {
+                    return {
+                        results: state.links
+                            .filter(link => !parameters.length || link.discord_id === parameters[0])
+                            .map(({ discord_id, list_key, player_name }) =>
+                                ({ discord_id, list_key, player_name }))
+                    };
+                }
+
+                if (normalizedSql.includes("from clan_members m join clans c")) {
+                    return { results: [] };
+                }
+
+                if (normalizedSql.includes("from player_claims where status = 'approved'")) {
+                    return {
+                        results: state.claims
+                            .filter(claim =>
+                                claim.status === "approved" &&
+                                (!parameters.length || claim.discord_id === parameters[0])
+                            )
+                            .sort((left, right) =>
+                                (right.reviewed_at ?? 0) - (left.reviewed_at ?? 0) ||
+                                (right.created_at ?? 0) - (left.created_at ?? 0)
+                            )
+                    };
+                }
+
                 if (normalizedSql === "select list_key, player_name from player_links where discord_id = ?") {
                     return {
                         results: state.links
@@ -848,7 +875,8 @@ test("Discord callback creates a session and the API resolves its configured rol
                 username: "site-owner",
                 globalName: null,
                 avatar: null,
-                role: "owner"
+                role: "owner",
+                profiles: [{ list: "zcl", playerName: "site-owner" }]
             }
         });
 

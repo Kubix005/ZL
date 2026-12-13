@@ -44,28 +44,38 @@ async function markLinkedDiscordCompletions() {
             fetch("/api/users", { cache: "no-store" })
         ]);
 
-        if (!meResponse.ok || !usersResponse.ok) {
+        if (!meResponse.ok) {
             return;
         }
 
-        const [me, usersData] = await Promise.all([
-            meResponse.json(),
-            usersResponse.json()
-        ]);
+        const me = await meResponse.json();
 
-        if (!me.authenticated || !Array.isArray(usersData.users)) {
+        if (!me.authenticated) {
             return;
         }
 
         const listKey = LIST_NAME.toLowerCase();
-        const currentUser = usersData.users.find(user =>
-            typeof user.id === "string" &&
-            user.id === me.user.id
-        );
-        const profile = currentUser?.profiles?.find(entry =>
+        let profile = Array.isArray(me.user.profiles)
+            ? me.user.profiles.find(entry =>
             entry.list === listKey &&
             typeof entry.playerName === "string"
-        );
+            )
+            : null;
+
+        if (!profile && usersResponse.ok) {
+            const usersData = await usersResponse.json();
+
+            if (Array.isArray(usersData.users)) {
+                const currentUser = usersData.users.find(user =>
+                    typeof user.id === "string" &&
+                    user.id === me.user.id
+                );
+                profile = currentUser?.profiles?.find(entry =>
+                    entry.list === listKey &&
+                    typeof entry.playerName === "string"
+                ) ?? null;
+            }
+        }
 
         if (!profile) {
             return;

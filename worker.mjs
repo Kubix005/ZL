@@ -407,6 +407,10 @@ async function getCurrentUser(request, env) {
         return jsonResponse({ authenticated: false });
     }
 
+    const linkedUser = env.DB
+        ? (await getVerifiedDiscordUsers(env, user.id))[0]
+        : null;
+
     return jsonResponse({
         authenticated: true,
         user: {
@@ -414,7 +418,8 @@ async function getCurrentUser(request, env) {
             username: user.username,
             globalName: user.globalName,
             avatar: user.avatar,
-            role: roleForDiscordId(user.id, env)
+            role: roleForDiscordId(user.id, env),
+            profiles: linkedUser?.profiles ?? []
         }
     });
 }
