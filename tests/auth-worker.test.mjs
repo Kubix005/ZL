@@ -921,13 +921,7 @@ test("public Discord user directory groups verified player links and serves prof
             reviewed_at: 100,
             created_at: 10
         },
-        {
-            discord_id: otherId,
-            discord_username: "other-user",
-            status: "approved",
-            reviewed_at: 150,
-            created_at: 15
-        }
+        // Intentionally no approved claim: automatic player links need a fallback.
     ];
     const memberships = [
         { discord_id: verifiedId, id: "clan-1", name: "Clan One" }
@@ -1001,6 +995,10 @@ test("public Discord user directory groups verified player links and serves prof
         }
     );
     assert.equal(directory.users.find(user => user.id === otherId).clan, null);
+    assert.equal(
+        directory.users.find(user => user.id === otherId).username,
+        `Discord ${otherId}`
+    );
 
     const profileResponse = await worker.fetch(
         new Request(`https://zll.example.com/api/users/${verifiedId}`),

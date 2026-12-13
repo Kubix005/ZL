@@ -985,13 +985,11 @@ async function getVerifiedDiscordUsers(env, discordId = null) {
         let user = usersById.get(link.discord_id);
 
         if (!user) {
-            const username = usernamesById.get(link.discord_id);
-
-            if (typeof username !== "string" || !username.trim()) {
-                throw new Error(
-                    `A verified player link has no approved Discord profile (${link.discord_id}).`
-                );
-            }
+            const claimedUsername = usernamesById.get(link.discord_id);
+            const username =
+                typeof claimedUsername === "string" && claimedUsername.trim()
+                    ? claimedUsername
+                    : `Discord ${link.discord_id}`;
 
             user = {
                 id: link.discord_id,
