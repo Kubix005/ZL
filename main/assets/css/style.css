@@ -986,6 +986,28 @@ body::before {
     vertical-align: middle;
 }
 
+.zcl-player-view {
+    display: grid;
+    gap: 6px;
+    margin: 12px 0 8px;
+}
+
+.zcl-player-view label {
+    color: #cfe7ff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.zcl-player-view select {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 10px;
+    border: 1px solid rgba(150, 205, 255, 0.35);
+    border-radius: 7px;
+    background: #0b1c2f;
+    color: #fff;
+}
+
 .feature-level .top-level-header {
     background: linear-gradient(110deg, #f9a825, #ffe082);
 }

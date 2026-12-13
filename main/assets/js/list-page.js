@@ -28,11 +28,139 @@ function normalizedPlayerName(value) {
     return String(value ?? "").normalize("NFKC").trim().toLowerCase();
 }
 
-async function markLinkedDiscordCompletions() {
+function clearLinkedDiscordCompletions() {
     document.querySelectorAll(".demon-card.discord-completed-level").forEach(card => {
         card.classList.remove("discord-completed-level");
         card.querySelector(".discord-completed-badge")?.remove();
     });
+}
+
+function markPlayerCompletions(playerName) {
+    clearLinkedDiscordCompletions();
+
+    const linkedPlayer = players.find(player =>
+        normalizedPlayerName(player.Player) === normalizedPlayerName(playerName)
+    );
+
+    if (!linkedPlayer) {
+        return;
+    }
+
+    const completions = new Set(
+        (Array.isArray(linkedPlayer.Demons) ? linkedPlayer.Demons : [])
+            .map(normalizedPlayerName)
+    );
+
+    document.querySelectorAll(".demon-card").forEach(card => {
+        const demonId = normalizedPlayerName(card.dataset.demonId);
+        const demonName = normalizedPlayerName(getDemonNameFromCard(card));
+
+        if (!completions.has(demonId) && !completions.has(demonName)) {
+            return;
+        }
+
+        card.classList.add("discord-completed-level");
+        const badge = document.createElement("span");
+        badge.className = "discord-completed-badge";
+        badge.textContent = "WBITE";
+        card.querySelector(".top-level-details")?.append(" ", badge);
+    });
+}
+
+async function setupZclPlayerCompletionView() {
+    if (LIST_NAME !== "ZCL") {
+        await markLinkedDiscordCompletions();
+        return;
+    }
+
+    const select = document.getElementById("zcl-player-view-select");
+
+    if (!select) {
+        return;
+    }
+
+    select.replaceChildren();
+    const defaultOption = document.createElement("option");
+    defaultOption.value = "";
+    defaultOption.textContent = "Wybierz gracza";
+    select.append(defaultOption);
+
+    [...players]
+        .sort((left, right) =>
+            String(left.Player).localeCompare(String(right.Player), "pl", {
+                sensitivity: "base"
+            })
+        )
+        .forEach(player => {
+            const option = document.createElement("option");
+            option.value = player.Player;
+            option.textContent = player.Player;
+            select.append(option);
+        });
+
+    select.addEventListener("change", () => {
+        markPlayerCompletions(select.value);
+        const url = new URL(window.location.href);
+
+        if (select.value) {
+            url.searchParams.set("player", select.value);
+        } else {
+            url.searchParams.delete("player");
+        }
+
+        window.history.replaceState({}, "", url);
+    });
+
+    const requestedPlayer = new URL(window.location.href).searchParams.get("player");
+    let selectedPlayer = requestedPlayer &&
+        players.some(player =>
+            normalizedPlayerName(player.Player) === normalizedPlayerName(requestedPlayer)
+        )
+        ? players.find(player =>
+            normalizedPlayerName(player.Player) === normalizedPlayerName(requestedPlayer)
+        ).Player
+        : "";
+
+    if (!selectedPlayer) {
+        try {
+            const [meResponse, usersResponse] = await Promise.all([
+                fetch("/api/me", { cache: "no-store" }),
+                fetch("/api/users", { cache: "no-store" })
+            ]);
+
+            if (meResponse.ok && usersResponse.ok) {
+                const [me, usersData] = await Promise.all([
+                    meResponse.json(),
+                    usersResponse.json()
+                ]);
+                const currentUser = me.authenticated
+                    ? usersData.users?.find(user => user.id === me.user.id)
+                    : null;
+                const linkedProfile = currentUser?.profiles?.find(profile =>
+                    profile.list === "zcl"
+                );
+
+                if (linkedProfile) {
+                    const linkedPlayer = players.find(player =>
+                        normalizedPlayerName(player.Player) ===
+                        normalizedPlayerName(linkedProfile.playerName)
+                    );
+                    selectedPlayer = linkedPlayer?.Player ?? "";
+                }
+            }
+        } catch (error) {
+            console.error("Could not resolve the linked ZCL player.", error);
+        }
+    }
+
+    if (selectedPlayer) {
+        select.value = selectedPlayer;
+        markPlayerCompletions(selectedPlayer);
+    }
+}
+
+async function markLinkedDiscordCompletions() {
+    clearLinkedDiscordCompletions();
 
     try {
         const [meResponse, usersResponse] = await Promise.all([
@@ -360,7 +488,7 @@ async function loadLevels() {
         generateDemonCards();
         generateRanking();
         applyAddedDateFilter();
-        await markLinkedDiscordCompletions();
+        await setupZclPlayerCompletionView();
 
         console.log(
             `Załadowano ${levels.length} leveli.`
