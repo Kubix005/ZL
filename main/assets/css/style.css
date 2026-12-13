@@ -961,6 +961,31 @@ body::before {
     box-shadow: 0 0 24px rgba(255, 193, 7, 0.4);
 }
 
+.demon-card.discord-completed-level {
+    border: 2px solid #42d879;
+    border-radius: 10px;
+    box-shadow: 0 0 18px rgba(66, 216, 121, 0.38);
+}
+
+.demon-card.discord-completed-level.feature-level {
+    border-color: #42d879;
+    box-shadow: 0 0 24px rgba(66, 216, 121, 0.45);
+}
+
+.discord-completed-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border: 1px solid #69e99a;
+    border-radius: 999px;
+    background: #1a7f43;
+    color: #effff4;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+}
+
 .feature-level .top-level-header {
     background: linear-gradient(110deg, #f9a825, #ffe082);
 }

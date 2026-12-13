@@ -24,6 +24,82 @@ let aredlRanks = {};
 let legacyLevelNames = new Set();
 let activeLevelCount = 0;
 
+function normalizedPlayerName(value) {
+    return String(value ?? "").normalize("NFKC").trim().toLowerCase();
+}
+
+async function markLinkedDiscordCompletions() {
+    document.querySelectorAll(".demon-card.discord-completed-level").forEach(card => {
+        card.classList.remove("discord-completed-level");
+        card.querySelector(".discord-completed-badge")?.remove();
+    });
+
+    try {
+        const [meResponse, usersResponse] = await Promise.all([
+            fetch("/api/me", { cache: "no-store" }),
+            fetch("/api/users", { cache: "no-store" })
+        ]);
+
+        if (!meResponse.ok || !usersResponse.ok) {
+            return;
+        }
+
+        const [me, usersData] = await Promise.all([
+            meResponse.json(),
+            usersResponse.json()
+        ]);
+
+        if (!me.authenticated || !Array.isArray(usersData.users)) {
+            return;
+        }
+
+        const listKey = LIST_NAME.toLowerCase();
+        const currentUser = usersData.users.find(user =>
+            typeof user.id === "string" &&
+            user.id === me.user.id
+        );
+        const profile = currentUser?.profiles?.find(entry =>
+            entry.list === listKey &&
+            typeof entry.playerName === "string"
+        );
+
+        if (!profile) {
+            return;
+        }
+
+        const linkedPlayer = players.find(player =>
+            normalizedPlayerName(player.Player) ===
+            normalizedPlayerName(profile.playerName)
+        );
+
+        if (!linkedPlayer) {
+            return;
+        }
+
+        const completions = new Set(
+            (Array.isArray(linkedPlayer.Demons) ? linkedPlayer.Demons : [])
+                .map(normalizedPlayerName)
+        );
+
+        document.querySelectorAll(".demon-card").forEach(card => {
+            const demonId = normalizedPlayerName(card.dataset.demonId);
+            const demonName = normalizedPlayerName(getDemonNameFromCard(card));
+
+            if (!completions.has(demonId) && !completions.has(demonName)) {
+                return;
+            }
+
+            card.classList.add("discord-completed-level");
+            const badge = document.createElement("span");
+            badge.className = "discord-completed-badge";
+            badge.textContent = "WBITE";
+            card.querySelector(".top-level-details")?.append(" ", badge);
+        });
+    } catch (error) {
+        console.error("Could not mark Discord-linked player completions.", error);
+    }
+}
+
 function createZclDifficultyBadge(rank, compact = false) {
     if (LIST_NAME !== "ZCL") {
         return null;
@@ -284,6 +360,7 @@ async function loadLevels() {
         generateDemonCards();
         generateRanking();
         applyAddedDateFilter();
+        await markLinkedDiscordCompletions();
 
         console.log(
             `Załadowano ${levels.length} leveli.`
