@@ -961,15 +961,32 @@ body::before {
     box-shadow: 0 0 24px rgba(255, 193, 7, 0.4);
 }
 
-.demon-card.discord-completed-level {
-    border: 2px solid #42d879;
+.demon-card.discord-completed-level,
+.demon-card.discord-completed-level.feature-level {
+    background: linear-gradient(145deg, #167a42, #0d4f2c) !important;
+    border: 2px solid #45dc7b !important;
     border-radius: 10px;
-    box-shadow: 0 0 18px rgba(66, 216, 121, 0.38);
+    box-shadow: 0 0 22px rgba(69, 220, 123, 0.48) !important;
 }
 
-.demon-card.discord-completed-level.feature-level {
-    border-color: #42d879;
-    box-shadow: 0 0 24px rgba(66, 216, 121, 0.45);
+.demon-card.discord-completed-level .top-level-header,
+.demon-card.discord-completed-level .demon-name,
+.demon-card.discord-completed-level .image-points {
+    background: transparent;
+    color: #effff4;
+}
+
+.demon-card.discord-completed-level .top-level-details,
+.demon-card.discord-completed-level .top-number,
+.demon-card.discord-completed-level .demon-name-link,
+.demon-card.discord-completed-level .level-tag,
+.demon-card.discord-completed-level .challenge-credit {
+    color: #effff4;
+}
+
+.demon-card.discord-completed-level .demon-name-link:hover,
+.demon-card.discord-completed-level .added-date-button {
+    color: #ffffff;
 }
 
 .discord-completed-badge {
@@ -986,27 +1003,6 @@ body::before {
     vertical-align: middle;
 }
 
-.zcl-player-view {
-    display: grid;
-    gap: 6px;
-    margin: 12px 0 8px;
-}
-
-.zcl-player-view label {
-    color: #cfe7ff;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.zcl-player-view select {
-    width: 100%;
-    min-height: 38px;
-    padding: 7px 10px;
-    border: 1px solid rgba(150, 205, 255, 0.35);
-    border-radius: 7px;
-    background: #0b1c2f;
-    color: #fff;
-}
 
 .feature-level .top-level-header {
     background: linear-gradient(110deg, #f9a825, #ffe082);
