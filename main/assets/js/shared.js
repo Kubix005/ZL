@@ -18,9 +18,17 @@ const LIST_PAGE_CONTEXT = (() => {
 })();
 
 function getPlayerCompletions(player) {
-    const completionFields = [LIST_PAGE_CONTEXT.completionField];
+    const bodyCompletionField =
+        document.body?.dataset?.completionField || "";
+    const isChallengeList =
+        LIST_PAGE_CONTEXT.isChallengeList ||
+        bodyCompletionField === "ChallengeDemons";
+    const completionField =
+        bodyCompletionField ||
+        LIST_PAGE_CONTEXT.completionField;
+    const completionFields = [completionField];
 
-    if (LIST_PAGE_CONTEXT.isChallengeList) {
+    if (isChallengeList) {
         completionFields.push("Verified");
     }
 

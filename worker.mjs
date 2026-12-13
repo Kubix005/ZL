@@ -407,9 +407,24 @@ async function getCurrentUser(request, env) {
         return jsonResponse({ authenticated: false });
     }
 
-    const linkedUser = env.DB
-        ? (await getVerifiedDiscordUsers(env, user.id))[0]
-        : null;
+    let profiles = [];
+
+    if (env.DB) {
+        const linksResult = await env.DB.prepare(
+            "SELECT list_key, player_name FROM player_links WHERE discord_id = ?"
+        ).bind(user.id).all();
+
+        profiles = (linksResult.results ?? [])
+            .filter(link =>
+                ["zll", "zcl"].includes(link.list_key) &&
+                typeof link.player_name === "string" &&
+                link.player_name.trim()
+            )
+            .map(link => ({
+                list: link.list_key,
+                playerName: link.player_name
+            }));
+    }
 
     return jsonResponse({
         authenticated: true,
@@ -419,7 +434,7 @@ async function getCurrentUser(request, env) {
             globalName: user.globalName,
             avatar: user.avatar,
             role: roleForDiscordId(user.id, env),
-            profiles: linkedUser?.profiles ?? []
+            profiles
         }
     });
 }
