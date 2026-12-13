@@ -1,6 +1,15 @@
 [
   {
     "Player": "Zwariowanyy",
-    "Demons": ["Stereo Timing","Ball Knowledge","Emil Stairs"]
+    "Demons": [
+      "Stereo Timing",
+      "Ball Knowledge",
+      "Emil Stairs"
+    ]
+  },
+  {
+    "Player": "kicek1146",
+    "Demons": [],
+    "DiscordId": "985191680296751174"
   }
 ]
