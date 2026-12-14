@@ -1916,6 +1916,26 @@ async function reviewPlayerClaim(request, env, claimId, decision) {
             }, 409);
         }
 
+        const linkedPlayer = await env.DB.prepare(
+            "SELECT discord_id FROM player_links WHERE list_key = ? AND player_name = ?"
+        ).bind(claim.list_key, claim.player_name).first();
+
+        if (linkedPlayer && linkedPlayer.discord_id !== claim.discord_id) {
+            return jsonResponse({
+                error: "This player profile is already linked to another Discord account."
+            }, 409);
+        }
+
+        const linkedAccount = await env.DB.prepare(
+            "SELECT player_name FROM player_links WHERE list_key = ? AND discord_id = ?"
+        ).bind(claim.list_key, claim.discord_id).first();
+
+        if (linkedAccount && linkedAccount.player_name.toLowerCase() !== claim.player_name.toLowerCase()) {
+            return jsonResponse({
+                error: "This Discord account is already linked to another player profile on this list."
+            }, 409);
+        }
+
         const now = Date.now();
 
         await env.DB.batch([

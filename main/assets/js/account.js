@@ -220,6 +220,9 @@ playerClaimForm.addEventListener("submit", event => {
 
 async function reviewClaim(claimId, decision, button) {
     button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = "Przetwarzanie...";
+    button.setAttribute("aria-busy", "true");
 
     try {
         await requestJson(
@@ -232,6 +235,9 @@ async function reviewClaim(claimId, decision, button) {
     } catch (error) {
         accountStatus.textContent = error.message;
         button.disabled = false;
+        button.textContent = originalText;
+        button.removeAttribute("aria-busy");
+        console.error("Could not review the player claim.", error);
     }
 }
 

@@ -54,6 +54,13 @@ function createMockD1() {
                     ) ?? null;
                 }
 
+                if (normalizedSql.includes("select player_name from player_links")) {
+                    return state.links.find(link =>
+                        link.list_key === parameters[0] &&
+                        link.discord_id === parameters[1]
+                    ) ?? null;
+                }
+
                 if (normalizedSql.includes("select id, player_name, status, notification_status from player_claims where discord_id")) {
                     return state.claims.find(claim =>
                         claim.discord_id === parameters[0] &&
