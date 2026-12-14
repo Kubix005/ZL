@@ -221,6 +221,9 @@ playerClaimForm.addEventListener("submit", event => {
 async function reviewClaim(claimId, decision, button) {
     button.disabled = true;
     const originalText = button.textContent;
+    const card = button.closest(".account-card");
+    const existingError = card?.querySelector(".claim-review-error");
+    existingError?.remove();
     button.textContent = "Przetwarzanie...";
     button.setAttribute("aria-busy", "true");
 
@@ -233,7 +236,26 @@ async function reviewClaim(claimId, decision, button) {
             decision === "approve" ? "Profil został przypisany." : "Zgłoszenie odrzucono.";
         await loadAccount();
     } catch (error) {
-        accountStatus.textContent = error.message;
+        const polishErrors = {
+            "This player profile is already linked to another Discord account.":
+                "Ten profil gracza jest już przypisany do innego konta Discord.",
+            "This Discord account is already linked to another player profile on this list.":
+                "To konto Discord jest już przypisane do innego profilu na tej liście.",
+            "Could not link that player. The player name or Discord account may already be linked.":
+                "Nie udało się powiązać profilu. Nick lub konto Discord może być już przypisane.",
+            "Player claim has already been reviewed.":
+                "To zgłoszenie zostało już wcześniej sprawdzone."
+        };
+        const message = polishErrors[error.message] ?? error.message;
+
+        accountStatus.textContent = message;
+        if (card) {
+            card.append(createTextElement(
+                "p",
+                message,
+                "account-message claim-review-error"
+            ));
+        }
         button.disabled = false;
         button.textContent = originalText;
         button.removeAttribute("aria-busy");
