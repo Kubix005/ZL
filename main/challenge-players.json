@@ -370,7 +370,8 @@
       "Gooslaw Challenge"
     ],
     "Verified": [
-      "Fearless","Glassed Ship"
+      "Fearless",
+      "Glassed Ship"
     ],
     "Built": [
       "Fearless"
@@ -441,7 +442,9 @@
   },
   {
     "Player": "JagerGMD",
-    "ChallengeDemons": ["Glassed Ship"],
+    "ChallengeDemons": [
+      "Glassed Ship"
+    ],
     "Verified": [],
     "Built": [
       "Fear me",
@@ -451,37 +454,64 @@
   {
     "Player": "Kicek",
     "ChallengeDemons": [],
-    "Verified": ["Tiktok Challenge"],
-    "Built": ["Tiktok Challenge"
+    "Verified": [
+      "Tiktok Challenge"
+    ],
+    "Built": [
+      "Tiktok Challenge"
     ]
   },
   {
     "Player": "xMantis",
-    "ChallengeDemons": ["Hotline","peesquared","Glassed Ship"],
-    "Verified": ["Adam Mickiewicz","WinterblisS","Looi0S"],
-    "Built": ["Adam Mickiewicz","WinterblisS","Looi0S"
+    "ChallengeDemons": [
+      "Hotline",
+      "peesquared",
+      "Glassed Ship"
+    ],
+    "Verified": [
+      "Adam Mickiewicz",
+      "WinterblisS",
+      "Looi0S"
+    ],
+    "Built": [
+      "Adam Mickiewicz",
+      "WinterblisS",
+      "Looi0S"
     ]
   },
   {
     "Player": "ZNWJ",
-    "ChallengeDemons": ["Glassed Ship"],
+    "ChallengeDemons": [
+      "Glassed Ship"
+    ],
     "Verified": [],
-    "Built": [
-    ]
+    "Built": []
   },
   {
     "Player": "pumbcia2.0",
     "ChallengeDemons": [],
-    "Verified": ["Franenek Cube Trials"],
-    "Built": ["Franenek Cube Trials"
+    "Verified": [
+      "Franenek Cube Trials"
+    ],
+    "Built": [
+      "Franenek Cube Trials"
     ]
   },
   {
     "Player": "Polak2929",
     "ChallengeDemons": [],
-    "Verified": ["Eternity"],
-    "Built": ["Eternity"
+    "Verified": [
+      "Eternity"
+    ],
+    "Built": [
+      "Eternity"
     ]
+  },
+  {
+    "Player": "dawidxd123.",
+    "ChallengeDemons": [],
+    "Verified": [],
+    "Built": [],
+    "DiscordId": "1058376892757069844"
   }
 ]
-
