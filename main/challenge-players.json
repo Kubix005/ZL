@@ -491,10 +491,12 @@
     "Player": "pumbcia2.0",
     "ChallengeDemons": [],
     "Verified": [
-      "Franenek Cube Trials","The Cube Limits"
+      "Franenek Cube Trials",
+      "The Cube Limits"
     ],
     "Built": [
-      "Franenek Cube Trials","The Cube Limits"
+      "Franenek Cube Trials",
+      "The Cube Limits"
     ]
   },
   {
@@ -513,5 +515,12 @@
     "Verified": [],
     "Built": [],
     "DiscordId": "1058376892757069844"
+  },
+  {
+    "Player": "polak_2929 (1425762159102529620)",
+    "ChallengeDemons": [],
+    "Verified": [],
+    "Built": [],
+    "DiscordId": "1425762159102529620"
   }
 ]
