@@ -680,7 +680,7 @@ function generateRanking() {
         if (rank === 51) {
             const heading = document.createElement("h2");
             heading.className = "extended-list-heading";
-            heading.textContent = "Exteneded list";
+            heading.textContent = "Extended list";
             rankingList.appendChild(heading);
         }
 
