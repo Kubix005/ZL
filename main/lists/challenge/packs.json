@@ -84,5 +84,11 @@
       {"name":"Glassed Ship","id":"153362732"},
       { "name": "ElectroShock", "id": "152152729" }
     ]
+  },{
+    "name":"Mantis Pack",
+    "levels":[
+      {"name":"Looi0S","id":"153892410"},
+      {"name":"Adam Mickiewicz","id":"152131176"},
+      {"name":"WinterBlisS","id":"153333842"}]
   }
 ]
