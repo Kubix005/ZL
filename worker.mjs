@@ -1943,18 +1943,53 @@ async function reviewPlayerClaim(request, env, claimId, decision) {
         }
 
         const linkedAccount = await env.DB.prepare(
-            "SELECT player_name FROM player_links WHERE list_key = ? AND discord_id = ?"
+            `SELECT player_name, linked_by FROM player_links
+             WHERE list_key = ? AND discord_id = ?`
         ).bind(claim.list_key, claim.discord_id).first();
 
-        if (linkedAccount && linkedAccount.player_name.toLowerCase() !== claim.player_name.toLowerCase()) {
-            return jsonResponse({
-                error: "This Discord account is already linked to another player profile on this list."
-            }, 409);
+        let automaticProfileName = null;
+
+        if (
+            linkedAccount &&
+            normalizedName(linkedAccount.player_name) !== normalizedName(claim.player_name)
+        ) {
+            const discordProfile = records.find(
+                record => record.DiscordId === claim.discord_id
+            );
+
+            if (
+                linkedAccount.linked_by !== claim.discord_id ||
+                !discordProfile ||
+                normalizedName(discordProfile.Player) !==
+                    normalizedName(linkedAccount.player_name)
+            ) {
+                return jsonResponse({
+                    error: "This Discord account is already linked to another player profile on this list."
+                }, 409);
+            }
+
+            automaticProfileName = linkedAccount.player_name;
         }
 
         const now = Date.now();
+        const approvalStatements = [];
 
-        await env.DB.batch([
+        if (automaticProfileName) {
+            approvalStatements.push(
+                env.DB.prepare(
+                    `DELETE FROM player_links
+                     WHERE list_key = ? AND discord_id = ? AND player_name = ?
+                       AND linked_by = ?`
+                ).bind(
+                    claim.list_key,
+                    claim.discord_id,
+                    automaticProfileName,
+                    claim.discord_id
+                )
+            );
+        }
+
+        approvalStatements.push(
             env.DB.prepare(
                 `INSERT OR IGNORE INTO player_links
                     (list_key, player_name, discord_id, linked_at, linked_by)
@@ -1972,7 +2007,8 @@ async function reviewPlayerClaim(request, env, claimId, decision) {
                          AND discord_id = player_claims.discord_id
                    )`
             ).bind(now, user.id, claimId)
-        ]);
+        );
+        await env.DB.batch(approvalStatements);
     } else {
         await env.DB.prepare(
             `UPDATE player_claims SET status = 'rejected', reviewed_at = ?,

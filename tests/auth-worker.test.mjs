@@ -61,6 +61,13 @@ function createMockD1() {
                     ) ?? null;
                 }
 
+                if (normalizedSql.includes("select player_name, linked_by from player_links")) {
+                    return state.links.find(link =>
+                        link.list_key === parameters[0] &&
+                        link.discord_id === parameters[1]
+                    ) ?? null;
+                }
+
                 if (normalizedSql.includes("select id, player_name, status, notification_status from player_claims where discord_id")) {
                     return state.claims.find(claim =>
                         claim.discord_id === parameters[0] &&
@@ -194,7 +201,21 @@ function createMockD1() {
             const results = [];
 
             for (const item of statements) {
-                if (item.sql.startsWith("insert or ignore into player_links")) {
+                if (item.sql.startsWith("delete from player_links")) {
+                    const [listKey, discordId, playerName, linkedBy] = item.values;
+                    const index = state.links.findIndex(link =>
+                        link.list_key === listKey &&
+                        link.discord_id === discordId &&
+                        link.player_name === playerName &&
+                        link.linked_by === linkedBy
+                    );
+
+                    if (index >= 0) {
+                        state.links.splice(index, 1);
+                    }
+
+                    results.push({ success: true });
+                } else if (item.sql.startsWith("insert or ignore into player_links")) {
                     if (item.sql.includes(" values (")) {
                         const [listKey, playerName, discordId, linkedAt, linkedBy] =
                             item.values;
@@ -1338,8 +1359,14 @@ test("level submissions report webhook delivery failures", async () => {
     }
 });
 
-test("owner approval links a differently named Discord account to the requested player", async () => {
+test("owner approval replaces an automatic Discord profile with the requested player", async () => {
     const db = createMockD1();
+    db.state.links.push({
+        list_key: "zll",
+        player_name: "Kicek1146_2",
+        discord_id: "player-discord-id",
+        linked_by: "player-discord-id"
+    });
     const playerToken = await createSessionToken(
         { id: "player-discord-id", username: "Kicek1146_2" },
         sessionSecret
@@ -1350,6 +1377,10 @@ test("owner approval links a differently named Discord account to the requested 
         sessionSecret
     );
     const zllPlayers = [{
+        Player: "Kicek1146_2",
+        Demons: [],
+        DiscordId: "player-discord-id"
+    }, {
         Player: "Ludwiczek",
         Demons: ["Stereo Timing", "Ball Knowledge"]
     }];
@@ -1436,6 +1467,12 @@ test("owner approval links a differently named Discord account to the requested 
             status: "approved"
         });
         assert.equal(db.state.links.length, 1);
+        assert.deepEqual(
+            db.state.links.map(({ list_key, player_name, discord_id, linked_by }) =>
+                [list_key, player_name, discord_id, linked_by]
+            ),
+            [["zll", "Ludwiczek", "player-discord-id", ownerId]]
+        );
 
         const accountResponse = await worker.fetch(
             new Request("https://zll.example.com/api/account", {
