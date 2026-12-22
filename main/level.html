@@ -59,7 +59,45 @@
             return data;
         }
 
-        function createCommentElement(comment, currentUser, status) {
+        function normalizeCommentIdentifier(value) {
+            return String(value ?? "")
+                .normalize("NFKC")
+                .toLowerCase()
+                .replace(/[^\p{L}\p{N}]/gu, "");
+        }
+
+        function hasCompletedLevel(currentUser, listKey, level, players) {
+            const fields = listKey === "zcl"
+                ? ["ChallengeDemons", "Verified"]
+                : ["Demons"];
+            const identifiers = new Set(
+                [level.id, level.name]
+                    .filter(value => value != null)
+                    .map(normalizeCommentIdentifier)
+                    .filter(Boolean)
+            );
+
+            return Array.isArray(currentUser?.profiles) &&
+                currentUser.profiles.some(profile => {
+                    if (profile.list !== listKey) {
+                        return false;
+                    }
+
+                    const player = players.find(candidate =>
+                        normalizeCommentIdentifier(candidate.Player) ===
+                        normalizeCommentIdentifier(profile.playerName)
+                    );
+
+                    return Boolean(player && fields.some(field =>
+                        Array.isArray(player[field]) &&
+                        player[field].some(completion =>
+                            identifiers.has(normalizeCommentIdentifier(completion))
+                        )
+                    ));
+                });
+        }
+
+        function createCommentElement(comment, currentUser, status, listKey, level, players) {
             const card = document.createElement("article");
             card.className = "level-comment";
 
@@ -104,7 +142,9 @@
                         );
                         await loadLevelComments(
                             LIST_PAGE_CONTEXT.isChallengeList ? "zcl" : "zll",
-                            LEVEL_ID
+                            LEVEL_ID,
+                            level,
+                            players
                         );
                     } catch (error) {
                         status.textContent = error.message;
@@ -117,7 +157,7 @@
             return card;
         }
 
-        async function loadLevelComments(listKey, levelId) {
+        async function loadLevelComments(listKey, levelId, level, players) {
             const commentsPanel = document.querySelector(".level-comments-panel");
 
             if (!commentsPanel) {
@@ -140,7 +180,7 @@
                 status.className = "level-comments-status";
                 status.setAttribute("role", "status");
 
-                if (currentUser) {
+                if (currentUser && hasCompletedLevel(currentUser, listKey, level, players)) {
                     const form = document.createElement("form");
                     form.className = "level-comment-form";
                     const label = document.createElement("label");
@@ -186,6 +226,12 @@
                         }
                     });
                     content.append(form);
+                } else if (currentUser) {
+                    const permissionMessage = document.createElement("p");
+                    permissionMessage.className = "level-comments-login";
+                    permissionMessage.textContent =
+                        "Komentować może tylko zalogowany użytkownik z połączonym profilem, który ukończył ten level.";
+                    content.append(permissionMessage);
                 } else {
                     const loginMessage = document.createElement("p");
                     loginMessage.className = "level-comments-login";
@@ -216,7 +262,14 @@
                 const list = document.createElement("div");
                 list.className = "level-comments-list";
                 commentsData.comments.forEach(comment => {
-                    list.append(createCommentElement(comment, currentUser, status));
+                    list.append(createCommentElement(
+                        comment,
+                        currentUser,
+                        status,
+                        listKey,
+                        level,
+                        players
+                    ));
                 });
                 content.append(list);
             } catch (error) {
@@ -400,7 +453,9 @@
                 image.addEventListener("error", () => image.remove());
                 await loadLevelComments(
                     isChallengeList ? "zcl" : "zll",
-                    String(level.id).trim()
+                    String(level.id).trim(),
+                    level,
+                    players
                 );
             } catch (error) {
                 console.error("Nie udało się wczytać strony levela:", error);

@@ -92,6 +92,17 @@ function createMockD1() {
                 throw new Error(`Unexpected D1 first query: ${normalizedSql}`);
             },
             async all() {
+                if (normalizedSql.includes("select player_name from player_links")) {
+                    return {
+                        results: state.links
+                            .filter(link =>
+                                link.discord_id === parameters[0] &&
+                                link.list_key === parameters[1]
+                            )
+                            .map(({ player_name }) => ({ player_name }))
+                    };
+                }
+
                 if (normalizedSql.includes("from level_comments")) {
                     return {
                         results: state.comments
@@ -824,6 +835,20 @@ test("level comments are public and scoped to their list and level", async () =>
 test("only signed-in users can post comments and authors or moderators can delete them", async () => {
     const db = createMockD1();
     const authorId = "comment-author-id";
+    db.state.links.push(
+        {
+            list_key: "zcl",
+            player_name: "Creator Player",
+            discord_id: authorId,
+            linked_by: "owner-id"
+        },
+        {
+            list_key: "zcl",
+            player_name: "Other Player",
+            discord_id: "other-user-id",
+            linked_by: "owner-id"
+        }
+    );
     const authorToken = await createSessionToken(
         { id: authorId, username: "commenter" },
         sessionSecret
@@ -836,7 +861,26 @@ test("only signed-in users can post comments and authors or moderators can delet
         SESSION_SECRET: sessionSecret,
         DB: db,
         ASSETS: {
-            fetch: async () => Response.json([{ id: "ether-id" }])
+            fetch: async request => {
+                const path = new URL(request.url).pathname;
+
+                if (path.endsWith("/lists/challenge/levels.json")) {
+                    return Response.json([{ id: "ether-id", name: "Ether" }]);
+                }
+
+                return Response.json([
+                    {
+                        Player: "Creator Player",
+                        ChallengeDemons: ["ether-id"],
+                        Verified: []
+                    },
+                    {
+                        Player: "Other Player",
+                        ChallengeDemons: [],
+                        Verified: []
+                    }
+                ]);
+            }
         }
     };
     const commentRequest = () => new Request("https://zll.example.com/api/comments", {
@@ -882,6 +926,23 @@ test("only signed-in users can post comments and authors or moderators can delet
         env
     );
     assert.equal(oversizedResponse.status, 400);
+
+    const incompleteUserResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/comments", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Cookie: `__Host-zl_session=${otherToken}`
+            },
+            body: JSON.stringify({
+                list: "zcl",
+                levelId: "ether-id",
+                content: "I did not complete this level"
+            })
+        }),
+        env
+    );
+    assert.equal(incompleteUserResponse.status, 403);
 
     const response = await worker.fetch(commentRequest(), env);
     const { comment } = await response.json();

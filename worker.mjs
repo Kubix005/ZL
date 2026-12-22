@@ -981,9 +981,40 @@ async function createLevelComment(request, env) {
     }
 
     const levels = await readLevelRecords(request, env, listKey);
+    const level = levels.find(
+        record => String(record.id ?? "").trim() === levelId
+    );
 
-    if (!levels.some(level => String(level.id ?? "").trim() === levelId)) {
+    if (!level) {
         return jsonResponse({ error: "That level does not exist on the selected list." }, 404);
+    }
+
+    const linksResult = await env.DB.prepare(
+        `SELECT player_name FROM player_links
+         WHERE discord_id = ? AND list_key = ?`
+    ).bind(user.id, listKey).all();
+    const playerRecords = await readPlayerRecords(request, env, listKey);
+    const levelIdentifiers = new Set(
+        [level.id, level.name]
+            .filter(value => value != null)
+            .map(normalizedName)
+            .filter(Boolean)
+    );
+    const hasCompletedLevel = (linksResult.results ?? []).some(link => {
+        const player = findPlayerRecord(playerRecords, link.player_name);
+
+        return player && PLAYER_LISTS[listKey].completionFields.some(field =>
+            Array.isArray(player[field]) &&
+            player[field].some(completion =>
+                levelIdentifiers.has(normalizedName(completion))
+            )
+        );
+    });
+
+    if (!hasCompletedLevel) {
+        return jsonResponse({
+            error: "Only a linked player who completed this level can comment."
+        }, 403);
     }
 
     const comment = {

@@ -21,6 +21,8 @@ Na stronie głównej zalogowany użytkownik może utworzyć klan albo poprosić 
 
 Przycisk „MENU” w nagłówku pozwala przejść do głównych podstron serwisu z dowolnej strony. Strony szczegółów leveli i graczy otwiera się z odpowiednich list.
 
+Strona `level.html` wyświetla publiczne komentarze dla leveli ZLL i ZCL. Dodawać je może tylko zalogowany użytkownik z połączonym profilem gracza, który ma dany level ukończony; warunek jest sprawdzany przez Workera. Komentarz może usunąć jego autor, a właściciel lub administrator listy może usunąć dowolny wpis. Komentarze mają limit 1000 znaków.
+
 Strona `users.html` pokazuje profile Discord, które mają co najmniej jedno zatwierdzone powiązanie z graczem. Zweryfikowane nazwy są wyróżnione na zielono w rankingu; kliknięcie prowadzi do profilu użytkownika.
 
 Zalogowani przez Discord użytkownicy mogą proponować levele na stronie `propose-level.html`, do której prowadzi przycisk na stronie głównej. Propozycja zawiera listę ZLL/ZCL, ID i nazwę levela, wymagany link HTTPS do wideo weryfikacji oraz opcjonalne uwagi. Dane proponującego są pobierane z sesji Discord, a powiadomienie trafia na webhook skonfigurowany przez `DISCORD_CLAIM_WEBHOOK` i oznacza właściciela z `DISCORD_OWNER_ID`. Propozycje są przesyłane do Discorda do ręcznej weryfikacji i nie są zapisywane w D1; funkcja używa istniejącego webhooka i nie wymaga migracji bazy.
