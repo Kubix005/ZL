@@ -595,12 +595,28 @@ async function updateGitHubPlayerFile(env, listKey, discordUser, linkedPlayerNam
                 linkedPlayerName &&
                 normalizedName(discordRecord.Player) !== normalizedName(linkedPlayerName)
             ) {
-                throw new Error(
-                    `The linked player "${linkedPlayerName}" conflicts with its Discord profile in ${filePath}.`
-                );
-            }
+                const linkedRecord = findPlayerRecord(records, linkedPlayerName);
 
-            return linkedPlayerName ?? discordRecord.Player;
+                if (!linkedRecord) {
+                    throw new Error(
+                        `The linked player "${linkedPlayerName}" conflicts with its Discord profile in ${filePath}.`
+                    );
+                }
+
+                if (
+                    linkedRecord.DiscordId &&
+                    linkedRecord.DiscordId !== discordUser.id
+                ) {
+                    throw new Error(
+                        `The linked player "${linkedPlayerName}" has a conflicting Discord account in ${filePath}.`
+                    );
+                }
+
+                delete discordRecord.DiscordId;
+                linkedRecord.DiscordId = discordUser.id;
+            } else {
+                return linkedPlayerName ?? discordRecord.Player;
+            }
         }
 
         let profileName = linkedPlayerName;

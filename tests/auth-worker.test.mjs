@@ -933,6 +933,115 @@ test("only the configured owner can review player claims", async () => {
     });
 });
 
+test("Discord login moves an automatic profile link to an approved player", async () => {
+    const discordId = "player-discord-id";
+    const db = createMockD1();
+    db.state.links.push({
+        list_key: "zcl",
+        player_name: "xMantis",
+        discord_id: discordId
+    });
+    const githubFiles = new Map([
+        ["main/players.json", []],
+        ["main/challenge-players.json", [
+            {
+                Player: "xMantis",
+                ChallengeDemons: ["Hotline"],
+                Verified: ["Adam Mickiewicz"],
+                Built: ["Adam Mickiewicz"]
+            },
+            {
+                Player: "xMantiss",
+                ChallengeDemons: [],
+                Verified: [],
+                Built: [],
+                DiscordId: discordId
+            }
+        ]]
+    ]);
+    const env = {
+        DISCORD_CLIENT_ID: "discord-client-id",
+        DISCORD_CLIENT_SECRET: "discord-client-secret",
+        DISCORD_REDIRECT_URI: "https://zll.example.com/auth/discord/callback",
+        SESSION_SECRET: sessionSecret,
+        GITHUB_TOKEN: "github-test-token",
+        GITHUB_REPOSITORY: "Kubix005/ZL",
+        GITHUB_BRANCH: "main",
+        DB: db
+    };
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url, options = {}) => {
+        const requestUrl = new URL(String(url));
+
+        if (requestUrl.href === "https://discord.com/api/oauth2/token") {
+            return Response.json({ access_token: "discord-access-token" });
+        }
+
+        if (requestUrl.href === "https://discord.com/api/v10/users/@me") {
+            return Response.json({ id: discordId, username: "xMantiss" });
+        }
+
+        if (requestUrl.hostname === "api.github.com") {
+            const filePath = requestUrl.pathname.split("/contents/")[1];
+
+            if (options.method === "PUT") {
+                const body = JSON.parse(options.body);
+                githubFiles.set(
+                    filePath,
+                    JSON.parse(Buffer.from(body.content, "base64").toString("utf8"))
+                );
+                return Response.json({ content: { path: filePath } });
+            }
+
+            return Response.json({
+                sha: `sha-${filePath}`,
+                content: Buffer.from(JSON.stringify(githubFiles.get(filePath)), "utf8")
+                    .toString("base64")
+            });
+        }
+
+        throw new Error(`Unexpected fetch URL: ${url}`);
+    };
+
+    try {
+        const response = await worker.fetch(
+            new Request(
+                "https://zll.example.com/auth/discord/callback?code=valid&state=state-123",
+                { headers: { Cookie: "__Host-zl_oauth_state=state-123" } }
+            ),
+            env
+        );
+
+        assert.equal(response.status, 302);
+        assert.deepEqual(githubFiles.get("main/challenge-players.json"), [
+            {
+                Player: "xMantis",
+                ChallengeDemons: ["Hotline"],
+                Verified: ["Adam Mickiewicz"],
+                Built: ["Adam Mickiewicz"],
+                DiscordId: discordId
+            },
+            {
+                Player: "xMantiss",
+                ChallengeDemons: [],
+                Verified: [],
+                Built: []
+            }
+        ]);
+        assert.deepEqual(
+            db.state.links.map(({ list_key, player_name, discord_id }) =>
+                [list_key, player_name, discord_id]
+            ),
+            [
+                ["zcl", "xMantis", discordId],
+                ["zll", "xMantiss", discordId]
+            ]
+        );
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
 test("public Discord user directory groups verified player links and serves profiles", async () => {
     const verifiedId = "123456789012345678";
     const otherId = "234567890123456789";

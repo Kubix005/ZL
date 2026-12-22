@@ -7,6 +7,8 @@ Autoryzację obsługuje Cloudflare Worker z pliku `worker.mjs`; statyczne pliki 
 
 Przy pierwszym logowaniu Worker automatycznie dopisuje profil użytkownika do `players.json` i `challenge-players.json`, a następnie łączy wpisy z Discord ID w D1. Nowy profil ma puste listy ukończeń, więc nie przejmuje istniejących wyników. Jeśli dokładny username jest już niepowiązanym profilem, Worker go nie przejmuje ani nie tworzy duplikatu; użytkownik może zgłosić profil na stronie konta, a właściciel zatwierdzi powiązanie. Przy kolizji jedynie po normalizacji nazwy tworzony jest profil z dopisanym Discord ID. Kolejne logowania nie tworzą duplikatów. Zmiany plików są zapisywane jako commity na gałęzi skonfigurowanej w Cloudflare.
 
+Jeśli po zatwierdzeniu zgłoszenia plik listy nadal przypisuje to Discord ID do automatycznie utworzonego profilu, kolejne logowanie przenosi Discord ID na zatwierdzony wpis. Wyniki i pozostałe dane gracza nie są przenoszone ani usuwane.
+
 Role są przypisywane po niezmiennym Discord ID:
 
 - `user` — zwykły użytkownik,
