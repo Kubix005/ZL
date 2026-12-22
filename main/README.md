@@ -39,6 +39,8 @@ Do skonfigurowania ról użyj sekretów Cloudflare Worker `DISCORD_OWNER_ID` ora
    npx wrangler d1 migrations apply zll-auth --remote
    ```
 
+   Migracja `0004_level_comments.sql` tworzy tabelę komentarzy; musi być zastosowana przed użyciem komentarzy na stronie levela.
+
    Wpis w `wrangler.jsonc` ma postać:
 
    ```jsonc
