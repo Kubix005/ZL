@@ -219,7 +219,7 @@
                                     content: textarea.value
                                 })
                             });
-                            await loadLevelComments(listKey, levelId);
+                            await loadLevelComments(listKey, levelId, level, players);
                         } catch (error) {
                             status.textContent = error.message;
                             submit.disabled = false;
