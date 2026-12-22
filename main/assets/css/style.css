@@ -4377,6 +4377,116 @@ body.compare-body .catch-up-rank {
     outline-offset: 3px;
 }
 
+.level-comments-panel {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 28px;
+    background: linear-gradient(145deg, rgba(12, 42, 78, 0.78), rgba(0, 0, 0, 0.9));
+    border: 1px solid rgba(95, 175, 245, 0.25);
+    border-radius: 12px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+
+.level-comments-panel h2 {
+    margin-bottom: 18px;
+    color: #a9d8ff;
+    font-size: clamp(22px, 3vw, 30px);
+}
+
+.level-comment-form {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.level-comment-form label {
+    display: grid;
+    gap: 8px;
+    color: #d7ecff;
+    font-weight: bold;
+}
+
+.level-comment-form textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 12px;
+    color: #fff;
+    background: rgba(3, 14, 26, 0.72);
+    border: 1px solid rgba(150, 205, 255, 0.3);
+    border-radius: 7px;
+    font: inherit;
+    resize: vertical;
+}
+
+.level-comment-form textarea:focus-visible {
+    outline: 2px solid #78baff;
+    outline-offset: 2px;
+}
+
+.level-comment-form-actions,
+.level-comment-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+}
+
+.level-comment-form-actions small,
+.level-comment-header time {
+    color: rgba(255, 255, 255, 0.58);
+}
+
+.level-comments-login a {
+    color: #a9d8ff;
+}
+
+.level-comments-status:empty {
+    display: none;
+}
+
+.level-comments-error {
+    color: #ffb4b4;
+}
+
+.level-comments-list {
+    display: grid;
+    gap: 12px;
+}
+
+.level-comment {
+    padding: 14px;
+    background: rgba(3, 14, 26, 0.45);
+    border: 1px solid rgba(150, 205, 255, 0.18);
+    border-radius: 8px;
+}
+
+.level-comment-header strong {
+    color: #8dffae;
+    overflow-wrap: anywhere;
+}
+
+.level-comment-content {
+    margin: 10px 0;
+    color: #e1efff;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.level-comment-delete {
+    padding: 5px 10px;
+    color: #ffd1d1;
+    background: rgba(140, 35, 45, 0.25);
+    border: 1px solid rgba(255, 145, 145, 0.35);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.level-comment-delete:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
 .player-details-list {
     margin-top: 20px;
 }

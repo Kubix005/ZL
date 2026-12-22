@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zwariowana Lista - Level</title>
-    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.5">
+    <link rel="stylesheet" href="./assets/css/style.css?v=1.6.6">
 </head>
 <body>
     <header id="hejder">
@@ -26,6 +26,7 @@
         const PLAYERS_URL = LIST_PAGE_CONTEXT.playersUrl;
         const PLAYERS_FILE = PLAYERS_URL.split("/").pop();
         const THUMBNAIL_URL = "https://raw.githubusercontent.com/All-Rated-Extreme-Demon-List/Thumbnails/main/levels/cards";
+        const MAX_COMMENT_LENGTH = 1000;
 
         function escapeHTML(value) {
             return String(value)
@@ -34,6 +35,197 @@
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
+        }
+
+        async function requestComments(url, options = {}) {
+            const response = await fetch(url, {
+                cache: "no-store",
+                ...options
+            });
+            let data = null;
+
+            if (response.status !== 204) {
+                try {
+                    data = await response.json();
+                } catch {
+                    throw new Error(`Serwer zwrócił nieprawidłową odpowiedź (${response.status}).`);
+                }
+            }
+
+            if (!response.ok) {
+                throw new Error(data?.error || `Żądanie nie powiodło się (${response.status}).`);
+            }
+
+            return data;
+        }
+
+        function createCommentElement(comment, currentUser, status) {
+            const card = document.createElement("article");
+            card.className = "level-comment";
+
+            const header = document.createElement("header");
+            header.className = "level-comment-header";
+            const author = document.createElement("strong");
+            author.textContent = comment.discord_username;
+            header.append(author);
+
+            const date = document.createElement("time");
+            date.dateTime = new Date(comment.created_at).toISOString();
+            date.textContent = new Intl.DateTimeFormat("pl-PL", {
+                dateStyle: "medium",
+                timeStyle: "short"
+            }).format(new Date(comment.created_at));
+            header.append(date);
+            card.append(header);
+
+            const content = document.createElement("p");
+            content.className = "level-comment-content";
+            content.textContent = comment.content;
+            card.append(content);
+
+            const canDelete = currentUser &&
+                (
+                    currentUser.id === comment.discord_id ||
+                    ["owner", "list-admin"].includes(currentUser.role)
+                );
+
+            if (canDelete) {
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.className = "level-comment-delete";
+                deleteButton.textContent = "Usuń";
+                deleteButton.addEventListener("click", async () => {
+                    deleteButton.disabled = true;
+
+                    try {
+                        await requestComments(
+                            `/api/comments/${encodeURIComponent(comment.id)}`,
+                            { method: "DELETE" }
+                        );
+                        await loadLevelComments(
+                            LIST_PAGE_CONTEXT.isChallengeList ? "zcl" : "zll",
+                            LEVEL_ID
+                        );
+                    } catch (error) {
+                        status.textContent = error.message;
+                        deleteButton.disabled = false;
+                    }
+                });
+                card.append(deleteButton);
+            }
+
+            return card;
+        }
+
+        async function loadLevelComments(listKey, levelId) {
+            const commentsPanel = document.querySelector(".level-comments-panel");
+
+            if (!commentsPanel) {
+                return;
+            }
+
+            const content = commentsPanel.querySelector(".level-comments-content");
+            content.replaceChildren();
+
+            try {
+                const query = new URLSearchParams({ list: listKey, levelId });
+                const [commentsData, authData] = await Promise.all([
+                    requestComments(`/api/comments?${query}`),
+                    requestComments("/api/me")
+                ]);
+                const currentUser = authData?.authenticated
+                    ? authData.user
+                    : null;
+                const status = document.createElement("p");
+                status.className = "level-comments-status";
+                status.setAttribute("role", "status");
+
+                if (currentUser) {
+                    const form = document.createElement("form");
+                    form.className = "level-comment-form";
+                    const label = document.createElement("label");
+                    label.textContent = "Dodaj komentarz";
+                    const textarea = document.createElement("textarea");
+                    textarea.name = "content";
+                    textarea.rows = 4;
+                    textarea.maxLength = MAX_COMMENT_LENGTH;
+                    textarea.required = true;
+                    textarea.placeholder = "Napisz coś o tym levelu...";
+                    label.append(textarea);
+                    form.append(label);
+
+                    const actions = document.createElement("div");
+                    actions.className = "level-comment-form-actions";
+                    const hint = document.createElement("small");
+                    hint.textContent = `Maksymalnie ${MAX_COMMENT_LENGTH} znaków`;
+                    const submit = document.createElement("button");
+                    submit.type = "submit";
+                    submit.className = "site-auth-button";
+                    submit.textContent = "Wyślij";
+                    actions.append(hint, submit);
+                    form.append(actions);
+                    form.addEventListener("submit", async event => {
+                        event.preventDefault();
+                        submit.disabled = true;
+                        status.textContent = "";
+
+                        try {
+                            await requestComments("/api/comments", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    list: listKey,
+                                    levelId,
+                                    content: textarea.value
+                                })
+                            });
+                            await loadLevelComments(listKey, levelId);
+                        } catch (error) {
+                            status.textContent = error.message;
+                            submit.disabled = false;
+                        }
+                    });
+                    content.append(form);
+                } else {
+                    const loginMessage = document.createElement("p");
+                    loginMessage.className = "level-comments-login";
+                    loginMessage.append(
+                        document.createTextNode("Aby dodać komentarz, "),
+                    );
+                    const loginLink = document.createElement("a");
+                    loginLink.href = "/auth/discord";
+                    loginLink.textContent = "zaloguj się przez Discord";
+                    loginMessage.append(loginLink, document.createTextNode("."));
+                    content.append(loginMessage);
+                }
+
+                content.append(status);
+
+                if (!Array.isArray(commentsData?.comments)) {
+                    throw new Error("Serwer zwrócił nieprawidłową listę komentarzy.");
+                }
+
+                if (commentsData.comments.length === 0) {
+                    const empty = document.createElement("p");
+                    empty.className = "level-comments-empty";
+                    empty.textContent = "Brak komentarzy. Bądź pierwszy!";
+                    content.append(empty);
+                    return;
+                }
+
+                const list = document.createElement("div");
+                list.className = "level-comments-list";
+                commentsData.comments.forEach(comment => {
+                    list.append(createCommentElement(comment, currentUser, status));
+                });
+                content.append(list);
+            } catch (error) {
+                console.error("Nie udało się wczytać komentarzy levela:", error);
+                const message = document.createElement("p");
+                message.className = "level-comments-error";
+                message.textContent = `Nie udało się wczytać komentarzy: ${error.message}`;
+                content.replaceChildren(message);
+            }
         }
 
         function getLevelTags(level) {
@@ -196,10 +388,20 @@
                                </ul>`
                             : `<p class="level-page-message">Brak zapisanych zwycięzców tego levela.</p>`}
                     </section>
+                    <section class="level-comments-panel" aria-labelledby="level-comments-title">
+                        <h2 id="level-comments-title">Komentarze</h2>
+                        <div class="level-comments-content">
+                            <p class="level-comments-empty">Wczytywanie komentarzy...</p>
+                        </div>
+                    </section>
                 `;
 
                 const image = container.querySelector(".level-details-image img");
                 image.addEventListener("error", () => image.remove());
+                await loadLevelComments(
+                    isChallengeList ? "zcl" : "zll",
+                    String(level.id).trim()
+                );
             } catch (error) {
                 console.error("Nie udało się wczytać strony levela:", error);
                 container.innerHTML = `

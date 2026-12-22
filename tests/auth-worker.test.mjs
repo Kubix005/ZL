@@ -31,7 +31,7 @@ test("player record matching ignores casing, spacing, and punctuation", () => {
 });
 
 function createMockD1() {
-    const state = { claims: [], links: [] };
+    const state = { claims: [], comments: [], links: [] };
 
     function statement(sql) {
         let parameters = [];
@@ -85,9 +85,28 @@ function createMockD1() {
                     return claim ? { status: claim.status } : null;
                 }
 
+                if (normalizedSql.includes("select discord_id from level_comments where id")) {
+                    return state.comments.find(comment => comment.id === parameters[0]) ?? null;
+                }
+
                 throw new Error(`Unexpected D1 first query: ${normalizedSql}`);
             },
             async all() {
+                if (normalizedSql.includes("from level_comments")) {
+                    return {
+                        results: state.comments
+                            .filter(comment =>
+                                comment.list_key === parameters[0] &&
+                                comment.level_id === parameters[1]
+                            )
+                            .sort((left, right) =>
+                                right.created_at - left.created_at ||
+                                right.id.localeCompare(left.id)
+                            )
+                            .slice(0, 100)
+                    };
+                }
+
                 if (normalizedSql.includes("select discord_id, list_key, player_name from player_links")) {
                     return {
                         results: state.links
@@ -150,6 +169,40 @@ function createMockD1() {
                 throw new Error(`Unexpected D1 all query: ${normalizedSql}`);
             },
             async run() {
+                if (normalizedSql.startsWith("insert into level_comments")) {
+                    const [
+                        id,
+                        listKey,
+                        levelId,
+                        discordId,
+                        discordUsername,
+                        content,
+                        createdAt
+                    ] = parameters;
+                    state.comments.push({
+                        id,
+                        list_key: listKey,
+                        level_id: levelId,
+                        discord_id: discordId,
+                        discord_username: discordUsername,
+                        content,
+                        created_at: createdAt
+                    });
+                    return { success: true };
+                }
+
+                if (normalizedSql.startsWith("delete from level_comments")) {
+                    const index = state.comments.findIndex(
+                        comment => comment.id === parameters[0]
+                    );
+
+                    if (index >= 0) {
+                        state.comments.splice(index, 1);
+                    }
+
+                    return { success: true };
+                }
+
                 if (normalizedSql.startsWith("insert or ignore into player_claims")) {
                     const [id, discordId, discordUsername, listKey, playerName, createdAt] =
                         parameters;
@@ -716,6 +769,146 @@ test("similar player names are shown as suggestions", () => {
         suggestions.map(candidate => [candidate.playerName, candidate.matchType]),
         [["Zwariowany", "similar"]]
     );
+});
+
+test("level comments are public and scoped to their list and level", async () => {
+    const db = createMockD1();
+    db.state.comments.push(
+        {
+            id: "zcl-comment",
+            list_key: "zcl",
+            level_id: "ether-id",
+            discord_id: "commenter-id",
+            discord_username: "commenter",
+            content: "Comment about Ether",
+            created_at: 20
+        },
+        {
+            id: "zll-comment",
+            list_key: "zll",
+            level_id: "ether-id",
+            discord_id: "other-id",
+            discord_username: "other",
+            content: "Comment on another list",
+            created_at: 30
+        }
+    );
+    const env = {
+        DB: db,
+        ASSETS: {
+            fetch: async request => {
+                const isChallengeList = new URL(request.url).pathname.includes("/challenge/");
+                return Response.json([
+                    { id: isChallengeList ? "ether-id" : "zll-id" }
+                ]);
+            }
+        }
+    };
+
+    const response = await worker.fetch(
+        new Request("https://zll.example.com/api/comments?list=zcl&levelId=ether-id"),
+        env
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).comments.map(comment => comment.id), [
+        "zcl-comment"
+    ]);
+
+    const missingLevelResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/comments?list=zcl&levelId=missing"),
+        env
+    );
+    assert.equal(missingLevelResponse.status, 404);
+});
+
+test("only signed-in users can post comments and authors or moderators can delete them", async () => {
+    const db = createMockD1();
+    const authorId = "comment-author-id";
+    const authorToken = await createSessionToken(
+        { id: authorId, username: "commenter" },
+        sessionSecret
+    );
+    const otherToken = await createSessionToken(
+        { id: "other-user-id", username: "other-user" },
+        sessionSecret
+    );
+    const env = {
+        SESSION_SECRET: sessionSecret,
+        DB: db,
+        ASSETS: {
+            fetch: async () => Response.json([{ id: "ether-id" }])
+        }
+    };
+    const commentRequest = () => new Request("https://zll.example.com/api/comments", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Cookie: `__Host-zl_session=${authorToken}`
+        },
+        body: JSON.stringify({
+            list: "zcl",
+            levelId: "ether-id",
+            content: "A useful comment"
+        })
+    });
+
+    const anonymousResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/comments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                list: "zcl",
+                levelId: "ether-id",
+                content: "Anonymous comment"
+            })
+        }),
+        env
+    );
+    assert.equal(anonymousResponse.status, 401);
+
+    const oversizedResponse = await worker.fetch(
+        new Request("https://zll.example.com/api/comments", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Cookie: `__Host-zl_session=${authorToken}`
+            },
+            body: JSON.stringify({
+                list: "zcl",
+                levelId: "ether-id",
+                content: "x".repeat(1001)
+            })
+        }),
+        env
+    );
+    assert.equal(oversizedResponse.status, 400);
+
+    const response = await worker.fetch(commentRequest(), env);
+    const { comment } = await response.json();
+    assert.equal(response.status, 201);
+    assert.equal(comment.discord_id, authorId);
+    assert.equal(comment.discord_username, "commenter");
+    assert.equal(comment.content, "A useful comment");
+    assert.equal(db.state.comments.length, 1);
+
+    const forbiddenDelete = await worker.fetch(
+        new Request(`https://zll.example.com/api/comments/${comment.id}`, {
+            method: "DELETE",
+            headers: { Cookie: `__Host-zl_session=${otherToken}` }
+        }),
+        env
+    );
+    assert.equal(forbiddenDelete.status, 403);
+
+    const deleteResponse = await worker.fetch(
+        new Request(`https://zll.example.com/api/comments/${comment.id}`, {
+            method: "DELETE",
+            headers: { Cookie: `__Host-zl_session=${authorToken}` }
+        }),
+        env
+    );
+    assert.equal(deleteResponse.status, 204);
+    assert.equal(db.state.comments.length, 0);
 });
 
 test("Discord login starts with a scoped OAuth redirect and CSRF state cookie", async () => {

@@ -2,6 +2,7 @@ const SESSION_COOKIE = "__Host-zl_session";
 const OAUTH_STATE_COOKIE = "__Host-zl_oauth_state";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 const OAUTH_STATE_MAX_AGE = 60 * 5;
+const MAX_LEVEL_COMMENT_LENGTH = 1000;
 const encoder = new TextEncoder();
 const PLAYER_LISTS = {
     zll: {
@@ -878,6 +879,168 @@ async function readPlayerRecords(request, env, listKey) {
     }
 
     return records;
+}
+
+async function readLevelRecords(request, env, listKey) {
+    const levelFiles = {
+        zll: "/lists/zll/levels.json",
+        zcl: "/lists/challenge/levels.json"
+    };
+    const file = levelFiles[listKey];
+
+    if (!file) {
+        return null;
+    }
+
+    const response = await env.ASSETS.fetch(new Request(
+        new URL(file, request.url)
+    ));
+
+    if (!response.ok) {
+        throw new Error(`Could not load level data for ${listKey}.`);
+    }
+
+    const records = await response.json();
+
+    if (
+        !Array.isArray(records) ||
+        records.some(record => !record || typeof record !== "object")
+    ) {
+        throw new Error(`Level data for ${listKey} has an invalid format.`);
+    }
+
+    return records;
+}
+
+async function getLevelComments(request, env, url) {
+    const listKey = url.searchParams.get("list");
+    const levelId = url.searchParams.get("levelId")?.trim() ?? "";
+
+    if (!["zll", "zcl"].includes(listKey) || !levelId || levelId.length > 100) {
+        return jsonResponse({ error: "Invalid list or level ID." }, 400);
+    }
+
+    if (!env.DB) {
+        return jsonResponse({ error: "Comments require a configured D1 database." }, 503);
+    }
+
+    const levels = await readLevelRecords(request, env, listKey);
+
+    if (!levels.some(level => String(level.id ?? "").trim() === levelId)) {
+        return jsonResponse({ error: "That level does not exist on the selected list." }, 404);
+    }
+
+    const commentsResult = await env.DB.prepare(
+        `SELECT id, discord_id, discord_username, content, created_at
+         FROM level_comments
+         WHERE list_key = ? AND level_id = ?
+         ORDER BY created_at DESC, id DESC
+         LIMIT 100`
+    ).bind(listKey, levelId).all();
+
+    return jsonResponse({ comments: commentsResult.results ?? [] });
+}
+
+async function createLevelComment(request, env) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return jsonResponse({ error: "Comments require a configured D1 database." }, 503);
+    }
+
+    let input;
+
+    try {
+        input = await request.json();
+    } catch {
+        return jsonResponse({ error: "Request body must be valid JSON." }, 400);
+    }
+
+    const listKey = input?.list;
+    const levelId = typeof input?.levelId === "string"
+        ? input.levelId.trim()
+        : "";
+    const content = typeof input?.content === "string"
+        ? input.content.trim()
+        : "";
+
+    if (
+        !["zll", "zcl"].includes(listKey) ||
+        !levelId ||
+        levelId.length > 100 ||
+        !content ||
+        content.length > MAX_LEVEL_COMMENT_LENGTH
+    ) {
+        return jsonResponse({
+            error: `Provide a valid list and level ID, and a comment of 1-${MAX_LEVEL_COMMENT_LENGTH} characters.`
+        }, 400);
+    }
+
+    const levels = await readLevelRecords(request, env, listKey);
+
+    if (!levels.some(level => String(level.id ?? "").trim() === levelId)) {
+        return jsonResponse({ error: "That level does not exist on the selected list." }, 404);
+    }
+
+    const comment = {
+        id: crypto.randomUUID(),
+        discord_id: user.id,
+        discord_username: user.username,
+        content,
+        created_at: Date.now()
+    };
+
+    await env.DB.prepare(
+        `INSERT INTO level_comments
+            (id, list_key, level_id, discord_id, discord_username, content, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+        comment.id,
+        listKey,
+        levelId,
+        comment.discord_id,
+        comment.discord_username,
+        comment.content,
+        comment.created_at
+    ).run();
+
+    return jsonResponse({ comment }, 201);
+}
+
+async function deleteLevelComment(request, env, commentId) {
+    const user = await getAuthenticatedUser(request, env);
+
+    if (!user) {
+        return jsonResponse({ error: "Discord login is required." }, 401);
+    }
+
+    if (!env.DB) {
+        return jsonResponse({ error: "Comments require a configured D1 database." }, 503);
+    }
+
+    const comment = await env.DB.prepare(
+        "SELECT discord_id FROM level_comments WHERE id = ?"
+    ).bind(commentId).first();
+
+    if (!comment) {
+        return jsonResponse({ error: "Comment not found." }, 404);
+    }
+
+    const role = roleForDiscordId(user.id, env);
+
+    if (comment.discord_id !== user.id && !["owner", "list-admin"].includes(role)) {
+        return jsonResponse({ error: "You cannot delete this comment." }, 403);
+    }
+
+    await env.DB.prepare(
+        "DELETE FROM level_comments WHERE id = ?"
+    ).bind(commentId).run();
+
+    return new Response(null, { status: 204 });
 }
 
 function getCompletions(record, listKey) {
@@ -2091,6 +2254,26 @@ export default {
             return request.method === "POST"
                 ? submitLevel(request, env)
                 : textResponse("Method not allowed.", 405, { Allow: "POST" });
+        }
+
+        if (url.pathname === "/api/comments") {
+            if (request.method === "GET") {
+                return getLevelComments(request, env, url);
+            }
+
+            if (request.method === "POST") {
+                return createLevelComment(request, env);
+            }
+
+            return textResponse("Method not allowed.", 405, { Allow: "GET, POST" });
+        }
+
+        const commentMatch = url.pathname.match(/^\/api\/comments\/([^/]+)$/);
+
+        if (commentMatch) {
+            return request.method === "DELETE"
+                ? deleteLevelComment(request, env, commentMatch[1])
+                : textResponse("Method not allowed.", 405, { Allow: "DELETE" });
         }
 
         if (url.pathname === "/api/clans") {
