@@ -513,13 +513,15 @@
   },
   {
     "Player": "Polak2929",
-    "ChallengeDemons": [],
+    "ChallengeDemons": ["WinterblisS",
+      "Franenek Cube Trials",
+      "Mangetsuu 2",
+      "ElectroShock","Koszatniczka Wave","Tu Ppa","Ufo Kicek","Fallen Wave","ArchAngel","Hotline","Sunken","Mushroom Fluxxwave",
+      "Fun Saws","50 mim challenge"
+    ],
     "Verified": [
       "Eternity",
-      "24 jumps of hell",
-      "WinterblisS",
-      "Franenek Cube Trials",
-      "Mangetsuu 2"
+      "24 jumps of hell"
     ],
     "Built": [
       "Eternity",
