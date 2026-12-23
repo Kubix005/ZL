@@ -515,11 +515,21 @@
   },
   {
     "Player": "Polak2929",
-    "ChallengeDemons": ["WinterblisS",
+    "ChallengeDemons": [
+      "WinterblisS",
       "Franenek Cube Trials",
       "Mangetsuu 2",
-      "ElectroShock","Koszatniczka Wave","Tu Ppa","Ufo Kicek","Fallen Wave","ArchAngel","Hotline","Sunken","Mushroom Fluxxwave",
-      "Fun Saws","50 mim challenge"
+      "ElectroShock",
+      "Koszatniczka Wave",
+      "Tu Ppa",
+      "Ufo Kicek",
+      "Fallen Wave",
+      "ArchAngel",
+      "Hotline",
+      "Sunken",
+      "Mushroom Fluxxwave",
+      "Fun Saws",
+      "50 mim challenge"
     ],
     "Verified": [
       "Eternity",
@@ -528,7 +538,8 @@
     "Built": [
       "Eternity",
       "24 jumps of hell"
-    ]
+    ],
+    "DiscordId": "1425762159102529620"
   },
   {
     "Player": "dawidxd123.",
@@ -540,8 +551,7 @@
     "Player": "polak_2929 (1425762159102529620)",
     "ChallengeDemons": [],
     "Verified": [],
-    "Built": [],
-    "DiscordId": "1425762159102529620"
+    "Built": []
   },
   {
     "Player": "dragonfroot.",
