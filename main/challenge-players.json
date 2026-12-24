@@ -9,12 +9,9 @@
       "In The Dark",
       "i fear these jumps",
       "CORSO",
-      "Armia Szczupakuw",
-      "peesquared",
       "Bodek Spam Trials",
       "Spaceship",
       "Hotline",
-      "Sunken",
       "ArchAngel",
       "ill Take Care Of You",
       "Checkers VS Chess",
@@ -53,7 +50,9 @@
       "pOWOdzonka",
       "Ufo Kicek",
       "32 Jumps of tech",
-      "Kicek to Koks"
+      "Kicek to Koks",
+      "Armia Szczupakuw",
+      "peesquared","Sunken","Zepsuta Kanapka"
     ],
     "Built": [
       "Mangetsuu 2",
@@ -84,7 +83,8 @@
       "Larpiety",
       "Shower",
       "Koszatniczka Wave",
-      "In The Dark"
+      "In The Dark",
+      "CORSO"
     ],
     "Built": [
       "Larpiety",
@@ -98,19 +98,13 @@
   {
     "Player": "CyrittX",
     "ChallengeDemons": [
-      "In The Dark",
       "Fun Saws",
-      "Zepsuta Kanapka",
       "Koszatniczka Wave",
       "Fallen Wave"
     ],
     "Verified": [
       "i fear these jumps",
-      "CORSO",
-      "Armia Szczupakuw",
-      "peesquared",
       "Spaceship",
-      "Hotline",
       "Sunken",
       "ArchAngel",
       "ill take care of you",
@@ -119,8 +113,6 @@
       "The Golden Dandelion",
       "Mushroom Chal II",
       "Tu Ppa",
-      "Reviere",
-      "CORSO",
       "Reviere",
       "Mushroom FLuxxwave",
       "MuuhrOXm luxwavveqq",
@@ -136,7 +128,6 @@
       "peesquared",
       "Spaceship",
       "Hotline",
-      "Sunken",
       "ArchAngel",
       "ill take care of you",
       "Checkers VS Chess",
@@ -208,12 +199,10 @@
     "Player": "Sevvend",
     "ChallengeDemons": [
       "In The Dark",
-      "ill Take Care Of You",
       "CORSO"
     ],
     "Verified": [
       "Sevvend club",
-      "Zepsuta Kanapka",
       "Sevvend Spam Trials"
     ],
     "Built": [
@@ -289,12 +278,7 @@
   {
     "Player": "APieces",
     "ChallengeDemons": [
-      "Mangetsuu 2",
-      "Lacewing",
-      "i fear these jumps",
-      "Spaceship",
       "Pozdrawiamy Wojana",
-      "Reviere",
       "Ether"
     ],
     "Verified": [
@@ -307,10 +291,9 @@
   {
     "Player": "Koszatka123",
     "ChallengeDemons": [
-      "Hotline",
       "Mushroom Chal II"
     ],
-    "Verified": [],
+    "Verified": ["Hotline"],
     "Built": []
   },
   {
@@ -328,13 +311,6 @@
     "ChallengeDemons": [
       "Fallen Wave",
       "i fear these jumps",
-      "Hotline",
-      "Sunken",
-      "ill Take Care Of You",
-      "SpaceShip",
-      "peesquared",
-      "Checkers VS Chess",
-      "ArchAngel",
       "ElectroShock",
       "Sevvend Club",
       "Fun Saws",
