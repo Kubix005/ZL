@@ -7,8 +7,8 @@ const requestTimeoutMs = 20_000;
 const requestConcurrency = 4;
 
 export function getMedalClip(videoUrl) {
-    if (typeof videoUrl !== "string") {
-        return null;
+    if (typeof videoUrl !== "string" || !videoUrl.trim()) {
+        throw new Error("links.json contains a record without a videoUrl");
     }
 
     let url;
@@ -16,7 +16,7 @@ export function getMedalClip(videoUrl) {
     try {
         url = new URL(videoUrl);
     } catch {
-        return null;
+        throw new Error("links.json contains an invalid videoUrl");
     }
 
     const isMedalHost =
@@ -29,7 +29,7 @@ export function getMedalClip(videoUrl) {
     const clipId = url.pathname.match(/\/clips\/([^/]+)\/?$/)?.[1];
 
     if (!clipId) {
-        throw new Error(`Medal URL does not contain a clip ID: ${videoUrl}`);
+        throw new Error(`Medal URL does not contain a clip ID: ${url.origin}${url.pathname}`);
     }
 
     return {
@@ -99,9 +99,9 @@ export async function inspectLinks(links, fetchImpl = fetch) {
         ([, url]) => checkClip(url, fetchImpl)
     );
     const expiredClipIds = new Set(
-        clipEntries
-            .filter(([,], index) => statuses[index] === "expired")
-            .map(([id]) => id)
+        statuses.flatMap((status, index) =>
+            status === "expired" ? [clipEntries[index][0]] : []
+        )
     );
     const expiredLinkIndexes = clipsByLinkIndex.flatMap((id, index) =>
         id && expiredClipIds.has(id) ? [index] : []
@@ -221,8 +221,18 @@ export function removeLinkRecords(jsonText, indexes) {
         const lastSpan = spans[group.end];
 
         if (group.end < spans.length - 1) {
+            let start = firstSpan.start;
+
+            if (group.start > 0) {
+                start = commaBefore(jsonText, firstSpan.start) + 1;
+            } else {
+                while (start > 0 && /\s/.test(jsonText[start - 1])) {
+                    start -= 1;
+                }
+            }
+
             return {
-                start: firstSpan.start,
+                start,
                 end: commaAfter(jsonText, lastSpan.end) + 1
             };
         }

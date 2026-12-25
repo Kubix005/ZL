@@ -55,18 +55,51 @@ test("keeps all links and fails closed on temporary or unexpected HTTP errors", 
     );
 });
 
+test("checks duplicate URLs once and removes every link record for an expired clip", async () => {
+    const links = [
+        {
+            player: "Player one",
+            levelId: ["1"],
+            videoUrl: "https://medal.tv/games/geometry-dash/clips/shared?invite=one"
+        },
+        {
+            player: "Player two",
+            levelId: ["2"],
+            videoUrl: "https://medal.tv/games/geometry-dash/clips/shared?invite=two"
+        }
+    ];
+    let requestCount = 0;
+    const result = await inspectLinks(links, async () => {
+        requestCount += 1;
+        return response(410);
+    });
+
+    assert.equal(requestCount, 1);
+    assert.deepEqual(result.expiredLinkIndexes, [0, 1]);
+});
+
 test("removes complete records while preserving the original text of survivors", () => {
     const source = `[
   {"player":"Keep one","levelId":["1"],"videoUrl":"https://youtu.be/one"},
   {"player":"Remove","levelId":["2"],"videoUrl":"https://medal.tv/x/clips/expired"},
+  {"player":"Also remove","levelId":["4"],"videoUrl":"https://medal.tv/x/clips/expired-again"},
   {"player":"Keep two","levelId":["3"],"videoUrl":"https://youtu.be/two"}
 ]`;
 
     assert.equal(
-        removeLinkRecords(source, [1]),
+        removeLinkRecords(source, [1, 2]),
         `[
   {"player":"Keep one","levelId":["1"],"videoUrl":"https://youtu.be/one"},
   {"player":"Keep two","levelId":["3"],"videoUrl":"https://youtu.be/two"}
+]`
+    );
+
+    assert.equal(
+        removeLinkRecords(source, [3]),
+        `[
+  {"player":"Keep one","levelId":["1"],"videoUrl":"https://youtu.be/one"},
+  {"player":"Remove","levelId":["2"],"videoUrl":"https://medal.tv/x/clips/expired"},
+  {"player":"Also remove","levelId":["4"],"videoUrl":"https://medal.tv/x/clips/expired-again"}
 ]`
     );
 });
