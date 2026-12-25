@@ -114,7 +114,6 @@
       "duch niebieskie oczk",
       "Fun Saws",
       "Koszatniczka Wave",
-      "Fallen Wave",
       "CORSO",
       "peesquared",
       "In the Dark",
@@ -254,7 +253,8 @@
     ],
     "Verified": [
       "Ether",
-      "ElectroShock",
+      "ElectroShock",      
+      "Fallen Wave",
       "Firelight"
     ],
     "Built": [
