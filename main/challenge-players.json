@@ -43,7 +43,6 @@
       "santa",
       "Mangetsuu",
       "Kicek jest w ciazy",
-      "Fun saws",
       "Speedrun top 5",
       "Nooboek chelendz buf",
       "50 mim challenge",
@@ -80,10 +79,7 @@
     ],
     "Verified": [
       "Larpiety",
-      "Shower",
-      "Koszatniczka Wave",
-      "In The Dark",
-      "CORSO"
+      "Shower"
     ],
     "Built": [
       "Larpiety",
@@ -103,19 +99,28 @@
     ],
     "Verified": [
       "i fear these jumps",
-      "Spaceship",
+      "SpaceShip",
       "Sunken",
       "ArchAngel",
-      "ill take care of you",
+      "ill Take Care Of You",
       "Checkers VS Chess",
       "Pozdrawiamy Wojana",
       "The Golden Dandelion",
       "Mushroom Chal II",
       "Tu Ppa",
       "Reviere",
-      "Mushroom FLuxxwave",
+      "Mushroom Fluxxwave",
       "MuuhrOXm luxwavveqq",
-      "duch niebieskie oczk"
+      "duch niebieskie oczk",
+      "Fun Saws",
+      "Koszatniczka Wave",
+      "Fallen Wave",
+      "CORSO",
+      "peesquared",
+      "In the Dark",
+      "Hotline",
+      "Zepsuta Kanapka",
+      "Armia Szczupakuw"
     ],
     "Built": [
       "Goostaw Challenge",
@@ -248,7 +253,6 @@
       "The Cube Limits"
     ],
     "Verified": [
-      "Fallen Wave",
       "Ether",
       "ElectroShock",
       "Firelight"
@@ -293,7 +297,7 @@
     "ChallengeDemons": [
       "Mushroom Chal II"
     ],
-    "Verified": ["Hotline"],
+    "Verified": [],
     "Built": []
   },
   {
@@ -486,7 +490,8 @@
     ],
     "Built": [
       "Franenek Cube Trials",
-      "The Cube Limits"
+      "The Cube Limits",
+      "mangetsuu"
     ],
     "DiscordId": "1229473010574954526"
   },
