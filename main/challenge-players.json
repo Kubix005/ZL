@@ -540,5 +540,11 @@
     "Verified": [],
     "Built": [],
     "DiscordId": "1401276274944639019"
+  },
+  {
+    "Player": "Subspace",
+    "ChallengeDemons": [],
+    "Verified": ["subspace to koks"],
+    "Built": ["subspace to koks"]
   }
 ]
