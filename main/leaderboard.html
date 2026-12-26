@@ -89,6 +89,7 @@ const LEVELS_URL = LIST_PAGE_CONTEXT.levelsUrl;
 const THUMBNAIL_URL = "https://raw.githubusercontent.com/All-Rated-Extreme-Demon-List/Thumbnails/main/levels/cards";
 const LINKS_URL = LIST_PAGE_CONTEXT.linksUrl;
 const PACKS_URL = "./lists/challenge/packs.json";
+const MAX_RANKED_LEVELS = 100;
 
 if (LIST_PAGE_CONTEXT.isChallengeList) {
     document.querySelector(".leaderboard-subtitle").textContent =
@@ -520,7 +521,7 @@ async function loadLeaderboard() {
                         .toLowerCase();
 
 
-                if (index < 100) {
+                if (index < MAX_RANKED_LEVELS) {
                     demonMap[name] =
                         rank;
                     if (level.id !== undefined && level.id !== null) {
@@ -1024,7 +1025,11 @@ async function loadLeaderboard() {
                             </span>
                         </span>
                         <span class="leaderboard-demon-rank">
-                            ${demon.rank ? `#${demon.rank}` : "Poza rankingiem"}
+                            ${demon.rank == null
+                                ? "Brak na liście"
+                                : demon.rank <= MAX_RANKED_LEVELS
+                                    ? `#${demon.rank}`
+                                    : `Poza TOP ${MAX_RANKED_LEVELS}`}
                         </span>
                     </div>
                 `).join("");
