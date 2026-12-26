@@ -489,15 +489,14 @@
   },
   {
     "Player": "pumbcia2.0",
-    "ChallengeDemons": [],
+    "ChallengeDemons": [      "mangetsuu"],
     "Verified": [
       "Franenek Cube Trials",
       "The Cube Limits"
     ],
     "Built": [
       "Franenek Cube Trials",
-      "The Cube Limits",
-      "mangetsuu"
+      "The Cube Limits"
     ],
     "DiscordId": "1229473010574954526"
   },
