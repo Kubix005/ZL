@@ -35,7 +35,6 @@
     "levels": [
       { "name": "Mushroom Fluxxwave", "id": "109260405" },
       { "name": "Wave Challenge 9", "id": "108872274" },
-      { "name": "Koszatniczka Wave", "id": "131174727" },
       { "name": "Fallen Wave", "id": "127099803" }
     ]
   },
@@ -72,8 +71,7 @@
     "levels": [
       { "name": "Rysiek Ufo Trials", "id": "152373739"},
       {"name":"Franenek Cube Trials","id":"153825537"},
-      { "name": "Sevvend Spam Trials", "id": "143789593" },
-      { "name": "Bodek Spam Trials", "id": "151209135" }
+      { "name": "Sevvend Spam Trials", "id": "143789593" }
     ]
   },
   {

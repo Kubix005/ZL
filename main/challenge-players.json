@@ -4,15 +4,12 @@
     "ChallengeDemons": [
       "Lacewing",
       "Gooslaw Challenge",
-      "Shower",
       "sevvend club",
       "In The Dark",
       "i fear these jumps",
       "CORSO",
-      "Bodek Spam Trials",
       "Spaceship",
       "Hotline",
-      "ArchAngel",
       "ill Take Care Of You",
       "Checkers VS Chess",
       "Zepsuta Kanapka",
@@ -21,13 +18,11 @@
       "Mushroom Chal II",
       "Tu Ppa",
       "Reviere",
-      "Koszatniczka Wave",
       "Wave Challenge 9",
       "Wave Challenge X",
       "Nudbet Circles",
       "Fallen Wave",
       "Hotline",
-      "ArchAngel",
       "MANIFESTO",
       "Ether",
       "Wave Challenge 4",
@@ -67,7 +62,8 @@
       "50 mim challenge",
       "pOWOdzonka",
       "32 Jumps of tech",
-      "Kicek to Koks"
+      "Kicek to Koks",
+      "subspace to koks"
     ]
   },
   {
@@ -75,23 +71,18 @@
     "ChallengeDemons": [
       "CORSO",
       "Hotline",
-      "ArchAngel",
       "ill Take Care Of You",
       "The Golden Dandelion",
       "Mushroom Chal II",
       "Tu Ppa"
     ],
     "Verified": [
-      "Larpiety",
-      "Koszatniczka Wave",
-      "Shower"
+      "Larpiety"
     ],
     "Built": [
       "Larpiety",
       "Wave Challenge X",
       "Nudbet Circles",
-      "Shower",
-      "Koszatniczka Wave",
       "In The Dark"
     ]
   },
@@ -99,14 +90,12 @@
     "Player": "CyrittX",
     "ChallengeDemons": [
       "Fun Saws",
-      "Koszatniczka Wave",
       "Fallen Wave"
     ],
     "Verified": [
       "i fear these jumps",
       "SpaceShip",
       "Sunken",
-      "ArchAngel",
       "ill Take Care Of You",
       "Checkers VS Chess",
       "Pozdrawiamy Wojana",
@@ -135,7 +124,6 @@
       "peesquared",
       "Spaceship",
       "Hotline",
-      "ArchAngel",
       "ill take care of you",
       "Checkers VS Chess",
       "Zepsuta Kanapka",
@@ -160,7 +148,6 @@
       "32 Jumps of tech",
       "pOWOdzonka",
       "Fearless",
-      "Unnamed 108",
       "Corso",
       "In The Dark",
       "Fear me",
@@ -189,9 +176,7 @@
       "Tu Ppa",
       "Pozdrawiamy Wojana",
       "peesquared",
-      "Mushroom Chal II",
-      "Koszatniczka Wave",
-      "ArchAngel"
+      "Mushroom Chal II"
     ],
     "Verified": [
       "chmurka",
@@ -220,16 +205,6 @@
     ]
   },
   {
-    "Player": "Bodek",
-    "ChallengeDemons": [],
-    "Verified": [
-      "Bodek Spam Trials"
-    ],
-    "Built": [
-      "Bodek Spam Trials"
-    ]
-  },
-  {
     "Player": "Kubix005",
     "ChallengeDemons": [
       "Mushroom Chal II",
@@ -244,11 +219,9 @@
       "Sevvend Spam Trials",
       "Sunken",
       "Hotline",
-      "ArchAngel",
       "Mangetsuu 2",
       "Mushroom Fluxxwave",
       "MuuhrOXm luxwavveqq",
-      "Koszatniczka Wave",
       "50 mim challenge",
       "The Golden Dandelion",
       "Franenek Cube Trials",
@@ -293,10 +266,10 @@
       "Ether"
     ],
     "Verified": [
-      "Unnamed 108"
+
     ],
     "Built": [
-      "Unnamed 108"
+
     ]
   },
   {
@@ -311,7 +284,6 @@
     "Player": "SnajperekYT",
     "ChallengeDemons": [
       "Checkers VS Chess",
-      "Koszatniczka Wave",
       "Mushroom Chal II"
     ],
     "Verified": [],
@@ -358,7 +330,6 @@
       "Mushroom Chal II",
       "Fallen Wave",
       "The Golden Dandelion",
-      "Koszatniczka Wave",
       "Zepsuta Kanapka",
       "ElectroShock",
       "ill Take Care Of You",
@@ -387,12 +358,10 @@
       "Fallen Wave",
       "The Golden Dandelion",
       "Pozdrawiamy Wojana",
-      "Koszatniczka Wave",
       "ElectroShock",
       "Zepsuta Kanapka",
       "Checkers VS Chess",
       "ill Take Care Of You",
-      "ArchAngel",
       "Wave Challenge 9",
       "Sunken",
       "Hotline",
@@ -401,7 +370,6 @@
       "Kicek jest w ciazy",
       "50 mim challenge",
       "peesquared",
-      "Bodek Spam Trials",
       "CORSO",
       "Armia Szczupakuw",
       "mangetsuu",
@@ -413,8 +381,7 @@
       "Ether",
       "MANIFESTO",
       "MuuhrOXm luxwavveqq",
-      "Nooboek chelendz buf",
-      "Shower"
+      "Nooboek chelendz buf"
     ],
     "Verified": [
       "Wave Challenge 4",
@@ -508,11 +475,9 @@
       "Franenek Cube Trials",
       "Mangetsuu 2",
       "ElectroShock",
-      "Koszatniczka Wave",
       "Tu Ppa",
       "Ufo Kicek",
       "Fallen Wave",
-      "ArchAngel",
       "Hotline",
       "Sunken",
       "Mushroom Fluxxwave",

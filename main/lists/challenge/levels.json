@@ -74,12 +74,6 @@
         "tag":["Robot"]
     },
     {
-        "name" :"Unnamed 108",
-        "id":"151575320",
-        "AddedAt":"2026-11-03",
-        "tag":["Ship","Cube"]
-    },
-    {
         "name":"ByPasser",
         "id":"154471017",
         "AddedAt":"2026-12-26",
@@ -182,11 +176,6 @@
         "tag":["Wave"]
     },
     {
-        "name":"Shower",
-        "id":"143033418",
-        "tag":["Overall","Learny"]
-    },
-    {
         "name":"Firelight",
         "id":"152731986",
         "tag":["Overall","Learny"],
@@ -262,12 +251,6 @@
         "AddedAt":"2026-11-02"
     },
     {
-        "name":"Bodek Spam Trials",
-        "id":"151209135",
-        "AddedAt":"2026-10-25",
-        "tag":["High CPS","Spam"]
-    },
-    {
         "name":"peesquared",
         "id":"141619287",
         "tag":["Ship"]
@@ -312,11 +295,6 @@
         "tag":["Wave"]
     },
     {
-        "name":"ArchAngel",
-        "id":"138386308",
-        "tag":["Wave"]
-    },
-    {
         "name":"ill Take Care Of You",
         "id":"143917219",
         "tag":["Wave"]
@@ -337,11 +315,6 @@
     {
         "name":"Zepsuta Kanapka",
         "id":"146186253",
-        "tag":["Wave"]
-    },
-    {
-        "name":"Koszatniczka Wave",
-        "id":"131174727",
         "tag":["Wave"]
     },
     {
