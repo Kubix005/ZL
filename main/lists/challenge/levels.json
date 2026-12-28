@@ -44,6 +44,13 @@
         "Feature":"true"
     },
     {
+        "name":"Emerald",
+        "id":"154746067",
+        "AddedAt":"2026-12-28",
+        "tag":["Wave","Ship"],
+        "Feature":"true"
+    },
+    {
         "name":"Tiktok Challenge",
         "id":"110613996",
         "tag":["Wave"],
