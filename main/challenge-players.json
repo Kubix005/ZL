@@ -49,7 +49,6 @@
       "Ufo Kicek",
       "32 Jumps of tech",
       "Kicek to Koks"
-      
     ],
     "Built": [
       "Mangetsuu 2",
@@ -230,7 +229,7 @@
     ],
     "Verified": [
       "Ether",
-      "ElectroShock",      
+      "ElectroShock",
       "Fallen Wave",
       "Fun Saws",
       "Firelight",
@@ -265,12 +264,8 @@
       "Pozdrawiamy Wojana",
       "Ether"
     ],
-    "Verified": [
-
-    ],
-    "Built": [
-
-    ]
+    "Verified": [],
+    "Built": []
   },
   {
     "Player": "Koszatka123",
@@ -459,7 +454,7 @@
   },
   {
     "Player": "pumbcia2.0",
-    "ChallengeDemons": [      
+    "ChallengeDemons": [
       "mangetsuu"
     ],
     "Verified": [
@@ -516,7 +511,18 @@
   {
     "Player": "Subspace",
     "ChallengeDemons": [],
-    "Verified": ["subspace to koks"],
-    "Built": ["subspace to koks"]
+    "Verified": [
+      "subspace to koks"
+    ],
+    "Built": [
+      "subspace to koks"
+    ]
+  },
+  {
+    "Player": "siudemek_",
+    "ChallengeDemons": [],
+    "Verified": [],
+    "Built": [],
+    "DiscordId": "1247608335491137536"
   }
 ]
